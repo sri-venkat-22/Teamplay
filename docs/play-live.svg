@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 154 48" width="154" height="48" role="img" aria-label="Play live">
+  <g stroke="#241c37" stroke-width="2.5">
+    <rect x="2" y="5" width="150" height="41" rx="12" fill="#241c37"/>
+    <rect x="2" y="1.5" width="150" height="41" rx="12" fill="#ffcf37"/>
+  </g>
+  <g fill="#241c37">
+    <path d="M30 15Q30 12 33 14L44 20Q47 22 44 24L33 30Q30 32 30 29Z"/>
+    <text x="55" y="28" font-family="system-ui, sans-serif" font-weight="750" font-size="18" letter-spacing="-.4">Play live</text>
+  </g>
+</svg>
