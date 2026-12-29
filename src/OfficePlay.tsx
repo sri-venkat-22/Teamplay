@@ -86,7 +86,7 @@ function Results({ s, send, view }: GameProps & { view: OfficeView }) {
         </>
       )}
       {s.mode === 'practice' ? (
-        <button className="button coral" onClick={() => send({ action: 'next' })}>
+        <button className="button primary" onClick={() => send({ action: 'next' })}>
           {s.round === modes[s.mode].rounds ? 'See results' : 'Next round'}
           <ArrowRight size={18} />
         </button>
@@ -258,7 +258,7 @@ export function OfficePlay({ s, send }: GameProps) {
             </div>
           </>
         ))}
-      <button className="button coral" disabled={!ready || locked} onClick={lock}>
+      <button className="button primary" disabled={!ready || locked} onClick={lock}>
         {locked ? (
           <>
             <Check />

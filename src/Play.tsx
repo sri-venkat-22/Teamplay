@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Check, LockKeyhole, Ticket, Timer, Trophy } from 'lucide-react'
-import { avatars, modes, seats, stalls, symbols } from '../shared/model'
+import { modes, seats, stalls, symbols } from '../shared/model'
 import type { Choice, Move, State } from '../shared/model'
-import { Art } from './Art'
+import { Food } from './Art'
 
 export type GameProps = { s: State; send: (move: Move) => void }
 export function Clock({ s, offset }: { s: State; offset: number }) {
@@ -162,7 +162,7 @@ export function Play({ s, send }: GameProps) {
         </h2>
         {result()}
         {s.mode === 'practice' ? (
-          <button className="button yellow" onClick={() => send({ action: 'next' })}>
+          <button className="button primary" onClick={() => send({ action: 'next' })}>
             {s.round === modes[s.mode].rounds ? 'See results' : 'Next round'}
           </button>
         ) : (
@@ -196,7 +196,7 @@ export function Play({ s, send }: GameProps) {
                 <b>
                   {points} {i === 2 ? 'pt' : 'pts'}
                 </b>
-                <Art kind={(['lunch', 'pizza', 'toast'] as const)[i]} />
+                <Food kind={(['lunch', 'pizza', 'toast'] as const)[i]} />
                 <b>{name}</b>
                 <span>{i === 2 ? 'Unlimited' : limits[i] + (limits[i] === 1 ? ' spot' : ' spots')}</span>
                 {!first && (
@@ -334,7 +334,7 @@ export function Play({ s, send }: GameProps) {
           </>
         ))}
       <button
-        className="button coral"
+        className="button primary"
         disabled={locked || (!ready && !(s.game === 'poll' && !first))}
         onClick={() => {
           if (value === null && s.game === 'poll' && !first) {
@@ -356,23 +356,6 @@ export function Play({ s, send }: GameProps) {
           </>
         )}
       </button>
-      <div className="tablemates">
-        <b>
-          {s.mode === 'cup'
-            ? 'Table ' + (me.table + 1)
-            : s.mode === 'practice'
-              ? 'Practice'
-              : 'Your table'}
-        </b>
-        <div>
-          {table.map((p) => (
-            <span key={p.name}>
-              {avatars[p.avatar]} {p.name === me.name ? 'You' : p.name}
-              {!p.online ? ' (away)' : ''}
-            </span>
-          ))}
-        </div>
-      </div>
     </div>
   )
 }

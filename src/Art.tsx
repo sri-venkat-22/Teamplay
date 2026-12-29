@@ -1,4 +1,3 @@
-import { isOffice } from '../shared/office'
 import type { GameId } from '../shared/model'
 import { useMemo } from 'react'
 
@@ -15,8 +14,10 @@ function Smile() {
     </>
   )
 }
-export function Art({ kind }: { kind: GameId | 'pizza' | 'toast' }) {
-  if (isOffice(kind)) return <span className={'art cover ' + kind} aria-hidden="true" />
+export function Cover({ game }: { game: GameId }) {
+  return <span className={'cover ' + game} aria-hidden="true" />
+}
+export function Food({ kind }: { kind: 'lunch' | 'pizza' | 'toast' }) {
   if (kind === 'lunch') return <img className="art" src="/dumpling.svg" alt="" draggable={false} />
   return (
     <svg className="art" aria-hidden="true" viewBox="0 0 130 114">
@@ -65,44 +66,6 @@ export function Art({ kind }: { kind: GameId | 'pizza' | 'toast' }) {
             />
             <Smile />
             <path d="M118 37l6-3M112 23l4-6M12 58l-6 2" strokeWidth="3" />
-          </g>
-        )}
-        {kind === 'poll' && (
-          <g transform="rotate(7 65 56)">
-            <path d="M59 17A39 39 0 1 0 98 56H59Z" fill="#7b72e9" />
-            <path d="M59 17A39 39 0 1 0 98 56H59Z" transform="translate(0 -6)" fill="#ff8eac" />
-            <path d="M59 11A39 39 0 0 0 22 62L59 50Z" fill="#7fe4ff" />
-            <path d="M70 6A40 40 0 0 1 110 46V51H70Z" fill="#ffae0d" />
-            <path d="M70 6A40 40 0 0 1 110 46H70Z" fill="#ffe260" />
-            <path d="M102 16l6-7m3 16 9-3M26 22l-9-5" fill="none" />
-            <g transform="translate(-6 2)">
-              <Smile />
-            </g>
-          </g>
-        )}
-        {kind === 'emoji' && (
-          <g transform="rotate(-9 65 57)">
-            <path
-              d="M17 56Q17 37 36 37H79Q99 37 99 56V71Q99 90 80 90H53L31 101L33 89Q17 86 17 70Z"
-              fill="#fffdf6"
-            />
-            <path
-              d="M24 75Q32 83 46 83H90Q84 89 77 88H51L34 97L36 87Q26 84 24 75Z"
-              fill="#cdcef8"
-              stroke="none"
-            />
-            <g fill="#422237" stroke="none">
-              {[36, 51, 66].map((x) => (
-                <circle key={x} cx={x} cy="64" r="4.5" />
-              ))}
-            </g>
-            <g transform="rotate(20 85 40)">
-              <circle cx="86" cy="40" r="30" fill="#ffaf22" />
-              <ellipse cx="86" cy="36" rx="28" ry="25" stroke="none" fill="#ffe456" />
-              <path d="M72 37q4-8 9 0m11 0q4-8 9 0" strokeWidth="3.5" fill="none" />
-              <path d="M75 46H97Q86 67 75 46Z" fill="#f16b62" strokeWidth="3.5" />
-            </g>
-            <path d="M20 33l-7-6m20-3-4-10m15 7 2-7" fill="none" />
           </g>
         )}
       </g>

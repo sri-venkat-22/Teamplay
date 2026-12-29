@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Entry, Move, Packet, State, Ticket } from '../shared/model'
 
 export const invite = new URLSearchParams(location.search).get('join') ?? ''
-const key = 'canteen-seat'
+const key = 'teamplay-seat'
 function readTicket(): Ticket | null {
   try {
     const old = JSON.parse(sessionStorage.getItem(key) ?? 'null')

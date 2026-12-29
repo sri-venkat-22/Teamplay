@@ -1,68 +1,50 @@
-import '@fontsource/titan-one/latin-400.css'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CircleHelp, Coffee, Trophy, Volume2, VolumeX, X } from 'lucide-react'
-import { isOffice } from '../shared/office'
+import { Bookmark, CircleHelp, DoorOpen, Gamepad2, Trophy, Volume2, VolumeX, X } from 'lucide-react'
 import { games, type GameId } from '../shared/model'
-import { useRoom } from './connection'
-import { Menu } from './Menu'
+import { invite, useRoom } from './connection'
+import { Menu, type Setup } from './Menu'
+import { Library, gameIds, store, stored, type Section } from './Library'
 import { Board, Room } from './Room'
-import { Art } from './Art'
+import { Cover } from './Art'
+import { Dialog } from './Dialog'
 import './style.css'
-import './office.css'
+import './library.css'
+import './game.css'
 
 function Help({ game, close }: { game: GameId; close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [tab, setTab] = useState(game)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
   return (
-    <dialog
-      ref={ref}
-      className="panel"
-      onClose={close}
-      onClick={(e) => {
-        if (e.target === ref.current) ref.current?.close()
-      }}
-    >
-      <div className="flow">
-        <div className="panel-title">
-          <h2>How to play</h2>
-          <button aria-label="Close" className="icon right" onClick={() => ref.current?.close()}>
-            <X />
+    <Dialog title="How to play" close={close}>
+      <div className="help-tabs">
+        {gameIds.map((id) => (
+          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            <Cover game={id} />
+            {games[id].name}
           </button>
-        </div>
-        <div className="help-tabs">
-          {(Object.keys(games) as GameId[]).map((id) => (
-            <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
-              <Art kind={id} />
-              {games[id].name}
-            </button>
-          ))}
-        </div>
-        <ol className="how">
-          {games[tab].steps.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
-        </ol>
-        <p className="muted">
-          Choices save as you go. Lock early to speed things up. The highest score after 8 rounds wins a
-          quick game.
-        </p>
-        <details>
-          <summary>How knockouts work</summary>
-          <p>
-            Up to 100 colleagues compete at tables of 2–5. After 4 rounds the leader at each table
-            advances with a fresh score. Ties go to the best individual rounds, then a random draw.
-            Everyone else can spectate until one champion remains.
-          </p>
-        </details>
-        <button className="button yellow" onClick={() => ref.current?.close()}>
-          Got it
-        </button>
+        ))}
       </div>
-    </dialog>
+      <ol className="how">
+        {games[tab].steps.map((text) => (
+          <li key={text}>{text}</li>
+        ))}
+      </ol>
+      <details>
+        <summary>Game formats</summary>
+        <p>
+          Play three practice rounds against four bots, or play eight quick rounds with colleagues. Tied
+          leaders share first place.
+        </p>
+        <p>
+          In tournaments, the top player at each table advances after four rounds. Scores reset each
+          stage. Ties go to the best individual rounds, then a random draw. Everyone else can follow the
+          scores.
+        </p>
+      </details>
+      <button className="button primary" onClick={close}>
+        Got it
+      </button>
+    </Dialog>
   )
 }
 
@@ -86,89 +68,158 @@ function pop() {
     /* Audio is optional. */
   }
 }
+const navigation = [
+  ['games', 'Games', Gamepad2],
+  ['tournaments', 'Tournaments', Trophy],
+  ['saved', 'Saved', Bookmark],
+] as const
+
 function App() {
+  const [section, setSection] = useState<Section>('games')
+  const [step, setStep] = useState<Setup | null>(invite ? 'join' : null)
   const [game, pick] = useState<GameId>('meeting')
-  const [help, setHelp] = useState(false)
-  const scores = useRef<HTMLDialogElement>(null)
-  const [sound, setSound] = useState(true)
+  const [help, setHelp] = useState<GameId | null>(null)
+  const [scores, setScores] = useState(false)
+  const [sound, setSound] = useState(stored('sound', true))
   const { state, send, busy, error, offset, connect, clear, setError } = useRoom()
+  const browsing = !state && !step
+  const playing = state?.me?.active && ['first', 'second', 'result'].includes(state.phase)
   useEffect(() => {
-    if (state) pick(state.game)
-    scores.current?.close()
+    if (state) {
+      pick(state.game)
+      setStep(null)
+    }
+    setScores(false)
+    setHelp(null)
     window.scrollTo(0, 0)
-  }, [state?.turn, state?.code])
+  }, [state?.turn, state?.code, section, step])
+  useEffect(() => {
+    document.title =
+      'Teamplay · ' +
+      (state
+        ? games[state.game].name
+        : step === 'join'
+          ? 'Join room'
+          : step === 'host'
+            ? 'Create room'
+            : section === 'games'
+              ? 'Game library'
+              : section === 'saved'
+                ? 'Saved games'
+                : 'Tournaments')
+  }, [state?.game, section, step])
+  function go(to: Section) {
+    setError('')
+    setStep(null)
+    setSection(to)
+    if (location.search) history.replaceState(null, '', location.pathname)
+  }
+  function host(id: GameId) {
+    pick(id)
+    setError('')
+    setStep('host')
+  }
   return (
     <div
-      className={'app ' + (state && !isOffice(state.game) ? 'classic' : 'studio')}
+      className="app"
       onClickCapture={(e) => {
         if (sound && (e.target as HTMLElement).closest('button')) pop()
       }}
     >
-      {state?.me?.active && ['first', 'second', 'result'].includes(state.phase) && (
-        <>
-          <button className="pill scores" onClick={() => scores.current?.showModal()}>
-            <Trophy size={19} />
-            Scores
-          </button>
-          <dialog className="panel" ref={scores}>
-            <div className="flow">
-              <div className="panel-title">
-                <h2>{games[state.game].name}</h2>
-                <button
-                  className="icon right"
-                  aria-label="Close scores"
-                  onClick={() => scores.current?.close()}
-                >
-                  <X />
-                </button>
-              </div>
-              <Board s={state} />
-              <button className="button yellow" onClick={() => scores.current?.close()}>
-                Back to game
-              </button>
-            </div>
-          </dialog>
-        </>
-      )}
       <header className="toolbar">
-        <div className="wordmark">
-          <span>
-            <Coffee size={22} />
-          </span>
-          Canteen Chaos
+        <div className="bar-inner">
+          <button className="wordmark" disabled={!!state} onClick={() => go('games')}>
+            <img alt="" src="/mark.svg" />
+            Teamplay
+          </button>
+          {browsing && (
+            <nav aria-label="Main navigation">
+              {navigation.map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  onClick={() => go(id)}
+                  aria-current={section === id ? 'page' : undefined}
+                >
+                  <Icon />
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
+          <div className="tools">
+            {playing && (
+              <button className="scores" onClick={() => setScores(true)}>
+                <Trophy />
+                Scores
+              </button>
+            )}
+            <button
+              className="help"
+              aria-label="How to play"
+              title="How to play"
+              onClick={() => setHelp(state?.game ?? game)}
+            >
+              <CircleHelp />
+              <span>How to play</span>
+            </button>
+            <button
+              className="audio"
+              aria-label={sound ? 'Mute sounds' : 'Enable sounds'}
+              title={sound ? 'Mute sounds' : 'Enable sounds'}
+              onClick={() => {
+                if (!sound) pop()
+                setSound(!sound)
+                store('sound', !sound)
+              }}
+            >
+              {sound ? <Volume2 /> : <VolumeX />}
+            </button>
+            {browsing && (
+              <button
+                className="button primary join-room"
+                onClick={() => {
+                  setError('')
+                  setStep('join')
+                }}
+              >
+                <DoorOpen />
+                Join room
+              </button>
+            )}
+          </div>
         </div>
-        <button className="pill" aria-label="How to play" onClick={() => setHelp(true)}>
-          <CircleHelp size={20} />
-          <span>How to play</span>
-        </button>
-        <button
-          className="pill audio"
-          aria-label={sound ? 'Mute sounds' : 'Enable sounds'}
-          onClick={() => {
-            if (!sound) pop()
-            setSound(!sound)
-          }}
-        >
-          {sound ? <Volume2 size={21} /> : <VolumeX size={21} />}
-        </button>
       </header>
-      <main>
+      <main className={browsing ? 'browse' : 'inside'}>
         {state ? (
           <Room s={state} send={send} offset={offset} />
-        ) : (
+        ) : step ? (
           <Menu
+            step={step}
             game={game}
-            pick={pick}
+            tournament={section === 'tournaments'}
+            back={() => go(section)}
             connect={connect}
             busy={busy}
             error={error}
-            dismiss={() => setError('')}
+          />
+        ) : (
+          <Library
+            key={section}
+            section={section}
+            host={host}
+            explain={setHelp}
+            showGames={() => go('games')}
+            practice={(id) => {
+              pick(id)
+              connect({ action: 'create', game: id, mode: 'practice', profile: null })
+            }}
           />
         )}
       </main>
-      {state && error && (
+      {error && (state || !step) && (
         <button className="toast" role="alert" onClick={() => setError('')}>
-          {error} <X size={18} />
+          {error}
+          <X />
         </button>
       )}
       {busy && (
@@ -181,7 +232,15 @@ function App() {
           </div>
         </div>
       )}
-      {help && <Help game={state?.game ?? game} close={() => setHelp(false)} />}
+      {help && <Help game={help} close={() => setHelp(null)} />}
+      {state && scores && (
+        <Dialog title={games[state.game].name} close={() => setScores(false)}>
+          <Board s={state} />
+          <button className="button primary" onClick={() => setScores(false)}>
+            Back to game
+          </button>
+        </Dialog>
+      )}
     </div>
   )
 }
