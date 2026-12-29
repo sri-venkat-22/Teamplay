@@ -51,13 +51,13 @@
   content: '';
   inset: 0;
   border-radius: inherit;
-  border: 4px solid var(--purple);
+  border: 4px solid var(--green);
 }
 .screen .marked {
   position: absolute;
   right: 6px;
   top: 5px;
-  background: var(--purple);
+  background: var(--green);
   color: white;
   width: 23px;
   height: 23px;
@@ -98,7 +98,7 @@
   padding: 16px;
   border-radius: 13px;
   text-align: left;
-  color: #352875;
+  color: #1b5b41;
 }
 .pitch-preview {
   background: #fff3dc;
@@ -127,7 +127,7 @@
   padding: 10px 6px;
   min-height: 64px;
   border-radius: 11px;
-  border: 1px solid #d9ddeb;
+  border: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 .deck button[aria-pressed='true'] {
@@ -155,8 +155,8 @@
   padding: 10px 6px;
 }
 .pitch-results.list strong {
-  color: #4e3bc7;
-  background: #f0edff;
+  color: #00683c;
+  background: var(--soft);
   border-radius: 8px;
   min-width: 32px;
   display: grid;
@@ -309,7 +309,7 @@
   flex: 1;
 }
 .roster > span {
-  background: #f6f7fb;
+  background: #f9f2df;
   border-radius: 24px;
   max-width: 100%;
   font-size: 0.9rem;
@@ -367,7 +367,7 @@
 .roundbar {
   border-radius: 11px;
   padding: 8px 14px;
-  background: #f5f6fb;
+  background: var(--sand);
   font-size: 0.95rem;
 }
 .roundbar b,
@@ -376,7 +376,7 @@
 }
 .roundbar b .lucide,
 .clock {
-  color: var(--purple);
+  color: var(--green);
 }
 .clock {
   font-weight: 800;
@@ -428,7 +428,7 @@
 }
 .list li.mine {
   background: var(--soft);
-  color: #4a39bf;
+  color: #00683c;
 }
 .list li strong {
   margin-left: auto;
@@ -466,7 +466,7 @@
   color: var(--muted);
 }
 .trophy {
-  color: #c07407;
+  color: #996007;
   fill: #ffce5b;
   margin-bottom: 4px;
 }
@@ -478,7 +478,7 @@
   padding-top: 3px;
 }
 .play > p {
-  color: #4d5871;
+  color: var(--muted);
 }
 .play > h2 + p {
   margin-top: -7px;
@@ -502,7 +502,7 @@
   text-align: right;
 }
 .result > .list:not(.pitch-results) li:not(.mine) {
-  background: #f6f7fb;
+  background: #f9f2df;
 }
 @media (min-width: 581px) {
   .conference {
@@ -540,8 +540,8 @@
   border-color: #c6e9e1;
 }
 .dish[aria-pressed='true'] {
-  border-color: var(--purple);
-  box-shadow: inset 0 0 0 2px var(--purple);
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 2px var(--green);
 }
 .dish .art {
   display: block;
@@ -559,7 +559,7 @@
   position: absolute;
   top: -5px;
   right: -5px;
-  background: var(--purple);
+  background: var(--green);
   color: white;
   border-radius: 50%;
   width: 25px;
@@ -584,7 +584,7 @@
   color: #b63430;
 }
 .priority svg {
-  color: var(--purple);
+  color: var(--green);
 }
 
 /* The 51% Club */
@@ -599,17 +599,17 @@
   display: grid;
   place-items: center;
   background: var(--soft);
-  color: var(--purple);
+  color: var(--green);
   border-radius: 10px;
   flex: none;
 }
 .poll-choice[aria-pressed='true'] b {
-  background: var(--purple);
+  background: var(--green);
   color: white;
 }
 .highlight {
   display: block;
-  color: var(--purple);
+  color: var(--green);
   font: 800 3.1rem/1.1 var(--display);
   letter-spacing: -0.04em;
 }
@@ -625,13 +625,13 @@
 }
 .meter {
   height: 12px;
-  background: #eeedf9;
+  background: var(--sand);
   border-radius: 12px;
   overflow: hidden;
 }
 .meter div {
   height: 100%;
-  background: var(--purple);
+  background: var(--green);
   border-radius: inherit;
 }
 
@@ -644,7 +644,7 @@
 .symbols button {
   font-size: 1.8rem;
   padding: 8px 0;
-  background: #f9faff;
+  background: #fffaf0;
   font-weight: 400;
   min-height: 50px;
 }
@@ -844,5 +844,141 @@
   }
   .evidence b {
     font-size: 0.86rem;
+  }
+}
+
+/* In Sync */
+.sync-items .tile {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  min-height: 115px;
+  background: #fff5cf;
+  border: 1.5px solid #eed68b;
+  box-shadow: 0 3px #ecd7a3;
+  border-radius: 18px;
+}
+.sync-items .tile:nth-child(2n) {
+  background: #faebe3;
+  border-color: #edc4af;
+  box-shadow: 0 3px #edc4af;
+}
+.sync-items .tile:nth-child(3n) {
+  background: #efebff;
+  border-color: #d8cbf4;
+  box-shadow: 0 3px #d8cbf4;
+}
+.sync-items .tile[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--green);
+  box-shadow:
+    inset 0 0 0 1px var(--green),
+    0 3px var(--green);
+  color: #00683c;
+}
+.sync-items .tile:disabled:not([aria-pressed='true']) {
+  opacity: 0.58;
+}
+.sync-items .tile span {
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+.sync-items .lucide {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--green);
+  color: white;
+}
+.sync-clue,
+.sync-reveal {
+  border-radius: 16px;
+  background: #fff2bb;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.sync-clue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.sync-clue .avatar,
+.sync-reveal .avatar {
+  width: 40px;
+}
+.sync-reveal .grid2 {
+  margin-top: 14px;
+}
+.sync-reveal .grid2 > div {
+  display: grid;
+  padding: 14px 6px;
+  font-weight: 750;
+  align-content: center;
+  gap: 6px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.sync-reveal .grid2 small {
+  font-weight: 550;
+  font-size: 0.83rem;
+}
+.sync-reveal .grid2 .common {
+  background: #dcf8e6;
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.common small {
+  color: #026239;
+}
+@media (max-width: 600px) {
+  .sync-items .tile {
+    min-height: 94px;
+    border-radius: 14px;
+    font-size: 0.84rem;
+    padding: 8px 3px;
+  }
+  .sync-items .tile span {
+    font-size: 2rem;
+  }
+  .sync-clue,
+  .sync-reveal {
+    padding: 12px;
+  }
+}
+.icebreaker {
+  display: grid;
+  gap: 8px;
+  padding: 17px;
+  background: #fff2bf;
+  border-radius: 16px;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.icebreaker h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 400 1.18rem/1.2 var(--arcade);
+  letter-spacing: 0;
+}
+.sync-reveal .grid2 > div,
+.icebreaker {
+  animation: show-picks 260ms cubic-bezier(0.2, 0.8, 0.2, 1.3) both;
+}
+.sync-reveal .grid2 > div + div {
+  animation-delay: 110ms;
+}
+@keyframes show-picks {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

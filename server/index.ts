@@ -257,7 +257,7 @@ export function createGameServer() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 4173)
   createGameServer().server.listen(port, process.env.HOST || '0.0.0.0', () => {
-    console.log('Teamplay  http://localhost:' + port)
+    console.log('Teamplays  http://localhost:' + port)
     if (lan) console.log('On the same Wi-Fi  http://' + lan + ':' + port)
   })
 }

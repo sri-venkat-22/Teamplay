@@ -1,5 +1,15 @@
 import type { OfficeView } from './office.ts'
+import type { Icebreaker, SyncView } from './sync.ts'
 export const games = {
+  sync: {
+    name: 'In Sync',
+    pitch: 'Pick two favourites. Guess a teammate’s hidden pick and see what you have in common.',
+    steps: [
+      'Pick two favourites from six. One teammate will see one of your picks as a clue.',
+      'You get a clue too. Guess the other pick from three options. Your partner changes each round when possible.',
+      'Earn 3 points for a correct guess and 1 for each pick in common. If your partner runs out of time, guess a house pair for 3 points.',
+    ],
+  },
   meeting: {
     name: 'Meeting Mutants',
     pitch: 'Spot three changes in a video call before the clock runs out.',
@@ -118,6 +128,7 @@ export type Row = Profile & {
 }
 export type Match = { players: string[]; winner: string; score: number; drawn: boolean }
 export type RoundView = {
+  sync?: SyncView
   office?: OfficeView
   lines?: number[]
   orders?: { name: string; choice: number | null; pass: boolean; gain: number }[]
@@ -149,6 +160,7 @@ export type State = {
   history: Match[][]
   invite: string
   me?: Row & {
+    icebreaker?: Icebreaker
     first: Choice | null
     choice: Choice | null
     passes: number

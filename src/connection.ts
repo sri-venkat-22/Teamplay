@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { hosted, type Channel } from './hosted'
 import type { Entry, Move, Packet, State, Ticket } from '../shared/model'
 
+export const multiplayer = true
 export const invite = new URLSearchParams(location.search).get('join') ?? ''
 const key = 'teamplay-seat'
 function readTicket(): Ticket | null {

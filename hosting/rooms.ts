@@ -6,13 +6,10 @@ import { randomInt } from './random.ts'
 
 type Message = Entry | (Command & Ticket)
 type Row = { revision: number; body: string }
-interface Statement {
-  bind(...values: (string | number)[]): Statement
-  first(): Promise<Row | null>
-  run(): Promise<{ meta: { changes: number } }>
-}
-export interface Database {
-  prepare(sql: string): Statement
+export interface RoomStore {
+  read(code: string, now: number): Promise<Row | null>
+  save(code: string, revision: number, body: string, expires: number): Promise<boolean>
+  remove(code: string, revision: number): Promise<boolean>
 }
 
 const lifetime = 2 * 60 * 60 * 1000
@@ -37,7 +34,7 @@ function updatePresence(room: Room, seen: Presence, token: string, now: number) 
   return changed
 }
 
-export async function play(db: Database, origin: string, msg: Message): Promise<Response> {
+export async function play(store: RoomStore, origin: string, msg: Message): Promise<Response> {
   const now = Date.now()
   if (!msg || typeof msg.action !== 'string') return invalid(new Error('Invalid message.'))
   if (msg.action === 'create') {
@@ -48,12 +45,8 @@ export async function play(db: Database, origin: string, msg: Message): Promise<
     } catch (error) {
       return invalid(error)
     }
-    await db.prepare('DELETE FROM rooms WHERE expires <= ?').bind(now).run()
-    const result = await db
-      .prepare('INSERT OR IGNORE INTO rooms(code, body, expires) VALUES (?, ?, ?)')
-      .bind(code, encode(room, { [room.host]: now }), now + lifetime)
-      .run()
-    if (!result.meta.changes) return new Response(null, { status: 409 })
+    const saved = await store.save(code, 0, encode(room, { [room.host]: now }), now + lifetime)
+    if (!saved) return new Response(null, { status: 409 })
     return reply({
       ticket: { code, token: room.host },
       state: room.view(room.host, origin + '/?join=' + code),
@@ -66,10 +59,7 @@ export async function play(db: Database, origin: string, msg: Message): Promise<
   // lock in simultaneously or both notice that a phase timer has expired.
   for (let attempt = 0; attempt < 5; attempt++) {
     const time = Date.now()
-    const row = await db
-      .prepare('SELECT revision, body FROM rooms WHERE code = ? AND expires > ?')
-      .bind(code, time)
-      .first()
+    const row = await store.read(code, time)
     if (!row) return invalid(new Error('Room not found. Check your six-digit code.'))
     const { room, seen } = decode(row.body)
     let token: string
@@ -103,19 +93,11 @@ export async function play(db: Database, origin: string, msg: Message): Promise<
     if (leaving) delete seen[token]
     if (msg.action !== 'resume' || presenceChanged || advanced) {
       for (const id of Object.keys(seen)) if (id !== room.host && !room.players.has(id)) delete seen[id]
-      const result =
+      const saved =
         leaving && (!room.host || room.mode === 'practice')
-          ? await db
-              .prepare('DELETE FROM rooms WHERE code = ? AND revision = ?')
-              .bind(code, row.revision)
-              .run()
-          : await db
-              .prepare(
-                'UPDATE rooms SET body = ?, revision = revision+1, expires = ? WHERE code = ? AND revision = ?',
-              )
-              .bind(encode(room, seen), time + lifetime, code, row.revision)
-              .run()
-      if (!result.meta.changes) continue
+          ? await store.remove(code, row.revision)
+          : await store.save(code, row.revision, encode(room, seen), time + lifetime)
+      if (!saved) continue
     }
     if (error) return error
     if (leaving) return reply({ left: true })

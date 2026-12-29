@@ -1,6 +1,12 @@
-# Teamplay artwork and credits
+# Teamplays artwork and credits
 
-The [Teamplay mark](../public/mark.svg), [player portraits](../src/Portrait.tsx) and [meeting desk objects](../src/DeskObject.tsx) are original SVGs. The Lunch Bluff prototype supplied the food illustrations adapted for Lunch Rush, the QR encoder, DM Sans and Bricolage Grotesque. The interface uses Lucide icons. See the [licenses](../licenses).
+The Teamplays homepage uses a dotted board, an orange trail and a [stack of game cards](../src/Spotlight.tsx). The background colour follows the selected game. Reduced-motion settings turn off the trail animation, pointer effects and card transitions. Bricolage Grotesque sets the wordmark and library headings, DM Sans sets body text and controls, and Lilita One appears in game art. All three fonts are served locally. The [covers for the five local games](../src/LocalCover.tsx) are inline SVGs. The seven team games keep their original illustrations and animations.
+
+2048 Boost uses original numbered tiles and rewards a multi-merge with a turn free of new tiles. Chess uses [original SVG pieces](../src/ChessPiece.tsx) on the board and cover. The computer opponent uses the legal moves from [chess.js](../licenses/chess.js-LICENSE.txt).
+
+The [In Sync illustration](../public/assets/sync.webp) was generated for this prototype with the built-in image generator. The brief called for two coworkers high-fiving over laptops in a comic illustration with a transparent background. CSS supplies the backdrop. The buttons and text remain native UI elements.
+
+The [Teamplays mark](../public/mark.svg), [player portraits](../src/Portrait.tsx) and [meeting desk objects](../src/DeskObject.tsx) are original SVGs. The Lunch Bluff prototype supplied the food illustrations adapted for Lunch Rush, the QR encoder, DM Sans and Bricolage Grotesque. The interface uses Lucide icons. See the [licenses](../licenses).
 
 The built-in image generator produced two sheets of three illustrations. Each sheet was encoded as WebP. The [library stylesheet](../src/library.css) selects the matching panel on cards, rules and room screens. All game text and interactive elements are rendered separately.
 

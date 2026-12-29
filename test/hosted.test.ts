@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
-import { play, type Database } from '../hosting/rooms.ts'
+import { play } from '../hosting/rooms.ts'
+import { d1Rooms, type Database } from '../hosting/d1.ts'
 import { games, type GameId, type Packet } from '../shared/model.ts'
 
 function setup() {
@@ -28,7 +29,7 @@ function setup() {
     },
   }
   const request = async (body: Parameters<typeof play>[2]) => {
-    const response = await play(database, 'https://example.org', body)
+    const response = await play(d1Rooms(database), 'https://example.org', body)
     assert.equal(response.status, 200)
     return (await response.json()) as Packet
   }
@@ -78,7 +79,7 @@ for (const game of Object.keys(games) as GameId[]) {
     const ticket = first.ticket!
     let current = first.state
     for (let i = 0; i < 3; i++) {
-      const value = game === 'pitch' || game === 'emoji' ? [0, 1, 2] : 0
+      const value = game === 'sync' ? [0, 1] : game === 'pitch' || game === 'emoji' ? [0, 1, 2] : 0
       const second = await visit({ ...ticket, action: 'choose', value, lock: true, turn: current.turn })
       assert.equal(second.state.phase, 'second')
       const result = await visit({

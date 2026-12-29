@@ -1,0 +1,129 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Teamplays game library on CloudFront with multiplayer rooms on Lambda
+Resources:
+  Rooms:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      AttributeDefinitions:
+        - AttributeName: code
+          AttributeType: S
+      KeySchema:
+        - AttributeName: code
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+      TableClass: STANDARD
+      OnDemandThroughput:
+        MaxReadRequestUnits: 1000
+        MaxWriteRequestUnits: 1000
+      TimeToLiveSpecification:
+        AttributeName: expires
+        Enabled: true
+  GameLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 7
+  GameRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: TeamplayRooms
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:DeleteItem
+                Resource: !GetAtt Rooms.Arn
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt GameLogs.Arn
+  Game:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Handler: index.handler
+      MemorySize: 256
+      Timeout: 8
+      Role: !GetAtt GameRole.Arn
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref GameLogs
+        SystemLogLevel: WARN
+        ApplicationLogLevel: WARN
+      Environment:
+        Variables:
+          ROOM_TABLE: !Ref Rooms
+      # The deploy script uploads the tested ZIP directly, without an S3 bucket.
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({statusCode: 503, body: 'Teamplays is being deployed.'})
+  GameUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt Game.Arn
+      AuthType: NONE
+  AllowPublicUrl:
+    Type: AWS::Lambda::Permission
+    DependsOn: GameUrl
+    Properties:
+      FunctionName: !Ref Game
+      Principal: '*'
+      Action: lambda:InvokeFunctionUrl
+      FunctionUrlAuthType: NONE
+  AllowInvokeViaUrl:
+    Type: AWS::Lambda::Permission
+    DependsOn: GameUrl
+    Properties:
+      FunctionName: !Ref Game
+      Principal: '*'
+      Action: lambda:InvokeFunction
+      InvokedViaFunctionUrl: true
+  Website:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: Teamplays game library
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+        Origins:
+          - Id: Teamplay
+            DomainName: !Select [2, !Split ['/', !GetAtt GameUrl.FunctionUrl]]
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+        # The browser reads ?join= locally. Never forward room codes or cache the HTML.
+        DefaultCacheBehavior:
+          TargetOriginId: Teamplay
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+        CacheBehaviors:
+          - PathPattern: /assets/*
+            TargetOriginId: Teamplay
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+Outputs:
+  FunctionName:
+    Value: !Ref Game
+  GameURL:
+    Value: !GetAtt GameUrl.FunctionUrl
+  WebsiteURL:
+    Value: !Sub 'https://${Website.DomainName}/'

@@ -1,4 +1,5 @@
-import type { GameId } from '../shared/model'
+import { isLocal, type LibraryId } from './catalog'
+import { LocalCover } from './LocalCover'
 import { useMemo } from 'react'
 
 function Smile() {
@@ -14,8 +15,12 @@ function Smile() {
     </>
   )
 }
-export function Cover({ game }: { game: GameId }) {
-  return <span className={'cover ' + game} aria-hidden="true" />
+export function Cover({ game }: { game: LibraryId }) {
+  return (
+    <span className={'cover ' + game} aria-hidden="true">
+      {isLocal(game) && <LocalCover id={game} />}
+    </span>
+  )
 }
 export function Food({ kind }: { kind: 'lunch' | 'pizza' | 'toast' }) {
   if (kind === 'lunch') return <img className="art" src="/dumpling.svg" alt="" draggable={false} />

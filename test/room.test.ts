@@ -102,7 +102,79 @@ test('Balanced knockout tables for 2 through 100 players', () => {
     assert.equal(new Set(tables.flat()).size, n)
   }
 })
+test('In Sync hides answers until reveal and scores the guess and both matches', () => {
+  const { r, order, keys } = setup('sync', 2)
+  assert.throws(() => order(0, [0, 0]))
+  assert.throws(() => order(0, [0, 6]))
+  assert.throws(() => order(0, [1]))
+  assert.throws(() => order(0, [0, 1, 2]))
+  order(0, [0, 2])
+  assert.deepEqual(r.view(keys[1]).play, { sync: { prompt: r.question } })
+  order(1, [0, 2])
+  const { hint, options, partner, reveal } = r.view(keys[0]).play.sync!
+  assert.equal(reveal, undefined)
+  assert.deepEqual(r.view(r.host).play, {})
+  assert.deepEqual(partner, { name: 'Guest 1', avatar: 1 })
+  assert.ok([0, 2].includes(hint!))
+  assert.equal(new Set([hint, ...options!]).size, 4)
+  assert.throws(() => order(0, 3))
+  order(0, options!.indexOf(2 - hint!))
+  order(
+    1,
+    r.view(keys[1]).play.sync!.options!.findIndex((i) => i !== 2 && i !== 0),
+  )
+  const result = r.view(keys[0]).play.sync!.reveal!
+  assert.equal(result.hidden, 2 - hint!)
+  assert.deepEqual(result.shared, [0, 2])
+  assert.equal(result.favourite?.votes, 2)
+  assert.deepEqual(
+    keys.map((k) => r.view(k).me?.score),
+    [5, 2],
+  )
+})
+test('In Sync rotates partners and never attributes a missing pair to a player', () => {
+  const { r, order, keys } = setup('sync', 5)
+  const partners = new Set<string>()
+  for (let round = 0; round < 4; round++) {
+    keys.forEach((_, i) => order(i, [0, 1]))
+    partners.add(r.view(keys[0]).play.sync!.partner!.name)
+    r.advance()
+    r.advance()
+  }
+  assert.equal(partners.size, 4)
+  assert.ok(!partners.has('Guest 0'))
+  order(0, [0, 1])
+  order(1, [2], false, false)
+  r.advance()
+  const play = r.view(keys[0]).play.sync!
+  assert.equal(play.partner, undefined)
+  assert.equal(play.options?.length, 3)
+  r.advance()
+  assert.deepEqual(r.view(keys[0]).play.sync!.reveal!.shared, [])
+  assert.equal(r.view(keys[0]).me!.gain, 0)
+})
+test('In Sync keeps a personal conversation starter only for the finished match', () => {
+  const { r, order, keys } = setup('sync', 2)
+  const firstPrompt = r.question
+  for (let i = 0; i < 8; i++) {
+    order(0, [1, 3])
+    order(1, i ? [2, 3] : [3, 1])
+    order(0, 0)
+    order(1, 0)
+    assert.equal(r.view(keys[0]).me?.icebreaker, undefined)
+    r.advance()
+  }
+  assert.deepEqual(r.view(keys[0]).me?.icebreaker, {
+    prompt: firstPrompt,
+    partner: { name: 'Guest 1', avatar: 1 },
+    shared: [1, 3],
+  })
+  assert.ok(!JSON.stringify(r.view(r.host)).includes('icebreaker'))
+  r.reset()
+  assert.equal(r.players.get(keys[0])!.icebreaker, undefined)
+})
 function firstPick(game: GameId) {
+  if (game === 'sync') return [0, 1]
   return game === 'emoji' || game === 'pitch' ? [0, 1, 2] : 0
 }
 function finalPick(game: GameId) {

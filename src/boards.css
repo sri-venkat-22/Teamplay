@@ -1,0 +1,411 @@
+/* 2048 Boost */
+.local-game.boost {
+  max-width: 500px;
+  gap: 14px;
+}
+.boost-stats,
+.boost-actions,
+.chess-actions,
+.chess-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.boost-stats {
+  gap: 14px;
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-weight: 650;
+  text-align: left;
+}
+.boost-stats > div:nth-child(2) {
+  flex: 1;
+  padding-inline-start: 20px;
+  border-left: 1px solid var(--line);
+}
+.boost-stats strong {
+  display: block;
+  color: var(--ink);
+  font: 400 1.75rem/1.1 var(--arcade);
+}
+.boost-stats div:first-child {
+  min-width: 22%;
+}
+.boost-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.boost-board {
+  --gap: clamp(6px, 1.8vw, 10px);
+  display: grid;
+  grid-template: repeat(4, 1fr) / repeat(4, 1fr);
+  gap: var(--gap);
+  padding: var(--gap);
+  background: #342b50;
+  box-shadow: 0 4px #211b34;
+  border-radius: 21px;
+  margin-bottom: 5px;
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  container-type: inline-size;
+}
+.boost-board:active {
+  cursor: grabbing;
+}
+.boost-cell {
+  position: relative;
+  background: #51486d;
+  border-radius: 13%;
+  box-shadow: inset 0 3px #251e3d40;
+}
+.number-tile {
+  display: grid;
+  place-items: center;
+  font: 400 13cqw/1 var(--arcade);
+  letter-spacing: -0.035em;
+  color: #272039;
+  background: #ffda59;
+  border-radius: 13%;
+  box-shadow:
+    inset 0 -0.09em #301b4338,
+    inset 0 0.065em #ffffff73;
+}
+.boost-stats .number-tile {
+  width: 46px;
+  aspect-ratio: 1;
+  font-size: 1.75rem;
+  border-radius: 10px;
+}
+.number-tile[data-value='2'] {
+  background: #fffae8;
+}
+.number-tile[data-value='4'] {
+  background: #8ae8ce;
+}
+.number-tile[data-value='8'] {
+  background: #75cfff;
+}
+.number-tile[data-value='16'] {
+  background: #ffda59;
+}
+.number-tile[data-value='32'] {
+  background: #ff936d;
+}
+.number-tile[data-value='64'] {
+  background: #ff8eb3;
+}
+.number-tile[data-value='128'] {
+  background: #bfadff;
+}
+.number-tile[data-value='256'] {
+  background: #087756;
+  color: white;
+}
+.number-tile[data-value='512'] {
+  background: #2859b3;
+  color: white;
+}
+.number-tile[data-value='1024'] {
+  background: #ab366e;
+  color: white;
+}
+.number-tile[data-value='2048'] {
+  background: #ffdc3c;
+  outline: 3px solid white;
+}
+.boost-cell .number-tile {
+  position: absolute;
+  inset: 0;
+  padding-bottom: 4%;
+  pointer-events: none;
+}
+.boost-cell :is([data-value='128'], [data-value='256'], [data-value='512']) {
+  font-size: 10cqw;
+}
+.boost-cell :is([data-value='1024'], [data-value='2048']) {
+  font-size: 8cqw;
+}
+.sliding {
+  animation: boost-slide 115ms ease-out both;
+}
+.outgoing {
+  opacity: 0;
+}
+.merged {
+  animation: boost-merge 160ms ease-out 110ms backwards;
+}
+.spawned {
+  animation: boost-spawn 130ms ease-out 95ms backwards;
+}
+@keyframes boost-slide {
+  from {
+    transform: translate(calc((100% + var(--gap)) * var(--dx)), calc((100% + var(--gap)) * var(--dy)));
+    opacity: 1;
+  }
+  99% {
+    opacity: 1;
+  }
+}
+@keyframes boost-merge {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.085);
+  }
+}
+@keyframes boost-spawn {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.boost-actions {
+  gap: 8px;
+}
+.boost-actions .icon {
+  flex: 1;
+  min-height: 43px;
+  box-shadow: 0 2px var(--line);
+}
+.boost-actions .link {
+  flex: 1.65;
+}
+.boost-bonus {
+  color: var(--green);
+}
+:is(.boost-actions, .chess-actions) .link:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+  text-decoration: none;
+}
+
+/* Chess */
+.local-game.chess {
+  max-width: 520px;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+.chess-board {
+  display: grid;
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  user-select: none;
+  box-shadow: 0 2px 0 #2c6b5c;
+  isolation: isolate;
+}
+.chess-board button {
+  position: relative;
+  cursor: default;
+  transition: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.chess-board button:active:not(:disabled) {
+  transform: none;
+}
+.chess-board .light {
+  background: #fff1ce;
+  color: #40645b;
+}
+.chess-board .dark {
+  background: #65a78e;
+  color: #133f37;
+}
+.chess-board .last {
+  background: #f8d161;
+}
+.chess-board .last.light {
+  background: #ffe898;
+}
+.chess-board [aria-pressed='true'] {
+  background: #ffca4f;
+  box-shadow: inset 0 0 0 3px #89521d;
+}
+.chess-board .checked {
+  background: #ff8677;
+  box-shadow: inset 0 0 0 3px #b53436;
+}
+.chess-board button:focus-visible {
+  outline-offset: -3px;
+}
+.chess-board :is(.destination, .capture) {
+  cursor: pointer;
+}
+.chess-board .movable {
+  cursor: grab;
+  touch-action: none;
+}
+.chess-board .dragging {
+  z-index: 2;
+  cursor: grabbing;
+}
+.chess-board .destination::after,
+.chess-board .capture::after {
+  position: absolute;
+  content: '';
+  inset: 34%;
+  background: #13493799;
+  border-radius: 50%;
+}
+.chess-board .capture::after {
+  inset: 3%;
+  background: transparent;
+  border: 3px solid #a42049;
+}
+.chess-man {
+  position: absolute;
+  inset: 5%;
+  pointer-events: none;
+}
+.chess-piece {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.chess-board :is(.rank, .file) {
+  font-size: clamp(0.52rem, 1.95vw, 0.65rem);
+  line-height: 1;
+  position: absolute;
+  font-weight: 800;
+}
+.chess-board .rank {
+  left: 5%;
+  top: 5%;
+}
+.chess-board .file {
+  right: 5%;
+  bottom: 4%;
+}
+.chess-player {
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.chess-player > .chess-piece {
+  width: 29px;
+  height: 29px;
+}
+.chess-player > span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.chess-player strong {
+  display: block;
+  padding: 4px 10px;
+  background: var(--soft);
+  border-radius: 8px;
+  color: #00643c;
+}
+.chess-player .check {
+  background: #ffe3db;
+  color: #a42034;
+}
+.chess-captures {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding-left: 5px;
+}
+.chess-captures .chess-piece {
+  width: 21px;
+  height: 21px;
+  min-width: 0;
+  margin-left: -5px;
+}
+.chess-actions button {
+  flex: 1;
+  font-size: 0.88rem;
+}
+.chess-actions button:nth-child(2) {
+  flex: 1.3;
+  color: var(--muted);
+}
+.chess-promote {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.chess-promote button {
+  padding: 8px 1px;
+  font-size: 0.83rem;
+  text-transform: capitalize;
+  border-radius: 10px;
+  background: var(--sand);
+}
+.chess-promote button:hover {
+  background: var(--gold);
+}
+.chess-promote .chess-piece {
+  width: 80%;
+  height: auto;
+  margin: auto;
+}
+.chess-history li {
+  display: grid;
+  grid-template-columns: 1fr 2fr 2fr;
+  gap: 6px;
+  text-align: center;
+  padding: 7px 0;
+}
+.chess-history li:nth-child(odd) {
+  background: var(--sand);
+}
+.chess-history span {
+  color: var(--muted);
+}
+@media (min-width: 601px) and (max-height: 865px) {
+  .inside:has(.local-game:is(.chess, .boost)) {
+    padding-block: 14px;
+  }
+  .local-game:is(.chess, .boost) {
+    padding-block: 14px;
+    max-width: clamp(412px, 100svh - 310px, 510px);
+    gap: 8px;
+  }
+}
+@media (max-width: 600px) {
+  .local-game.chess {
+    gap: 8px;
+  }
+  .boost-stats strong {
+    font-size: 1.5rem;
+  }
+  .boost-stats > div:nth-child(2) {
+    padding-inline-start: 12px;
+  }
+  .chess-player {
+    gap: 4px;
+    font-size: 0.85rem;
+  }
+  .chess-player > span {
+    font-size: 0.75rem;
+  }
+  .chess-player strong {
+    padding-inline: 7px;
+  }
+  .chess-player > .chess-piece {
+    width: 25px;
+    height: 25px;
+  }
+  .chess-board {
+    border-radius: 8px;
+  }
+  .chess-actions button {
+    font-size: 0.82rem;
+    gap: 5px;
+  }
+  .boost-actions {
+    gap: 5px;
+  }
+  .boost-actions .link {
+    font-size: 0.83rem;
+    gap: 4px;
+  }
+}

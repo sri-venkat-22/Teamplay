@@ -1,4 +1,5 @@
-import { play, type Database } from './rooms.ts'
+import { d1Rooms, type Database } from './d1.ts'
+import { handlePlay } from './http.ts'
 
 declare const files: Record<string, [string, string]>
 
@@ -6,19 +7,7 @@ export default {
   async fetch(request: Request, env: { DB: Database }): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname === '/play' && request.method === 'POST') {
-      const origin = request.headers.get('Origin')
-      if (origin && url.origin !== origin) return new Response(null, { status: 403 })
-      if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json')
-        return new Response(null, { status: 415 })
-      const raw = await request.text()
-      if (raw.length > 2048) return new Response(null, { status: 413 })
-      let data
-      try {
-        data = JSON.parse(raw)
-      } catch {
-        return new Response(null, { status: 400 })
-      }
-      return play(env.DB, url.origin, data)
+      return handlePlay(request, d1Rooms(env.DB))
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 })
     const path = url.pathname === '/' ? '/index.html' : url.pathname

@@ -1,46 +1,71 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Bookmark, CircleHelp, DoorOpen, Gamepad2, Trophy, Volume2, VolumeX, X } from 'lucide-react'
+import {
+  Bookmark,
+  ChartNoAxesColumn,
+  CircleHelp,
+  DoorOpen,
+  Gamepad2,
+  Trophy,
+  Volume2,
+  VolumeX,
+  X,
+  Zap,
+} from 'lucide-react'
 import { games, type GameId } from '../shared/model'
-import { invite, useRoom } from './connection'
+import { invite, multiplayer, useRoom } from './connection'
 import { Menu, type Setup } from './Menu'
-import { Library, gameIds, store, stored, type Section } from './Library'
+import { Library, store, stored, type Section } from './Library'
 import { Board, Room } from './Room'
 import { Cover } from './Art'
 import { Dialog } from './Dialog'
+import { Leaderboard, useScores } from './Leaderboard'
+import { catalog, gameIds, isLocal, type LibraryId, type LocalId } from './catalog'
+import { LocalGame } from './LocalGame'
 import './style.css'
 import './library.css'
+import './spotlight.css'
 import './game.css'
+import './local.css'
+import './boards.css'
 
-function Help({ game, close }: { game: GameId; close: () => void }) {
+function Help({ game, close }: { game: LibraryId; close: () => void }) {
   const [tab, setTab] = useState(game)
   return (
     <Dialog title="How to play" close={close}>
-      <div className="help-tabs">
-        {gameIds.map((id) => (
-          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
-            <Cover game={id} />
-            {games[id].name}
-          </button>
-        ))}
+      <div className="game-name">
+        <Cover game={tab} />
+        <select
+          aria-label="Game rules"
+          value={tab}
+          onChange={(e) => setTab(e.target.value as LibraryId)}
+        >
+          {gameIds.map((id) => (
+            <option key={id} value={id}>
+              {catalog[id].name}
+            </option>
+          ))}
+        </select>
       </div>
       <ol className="how">
-        {games[tab].steps.map((text) => (
+        {catalog[tab].steps.map((text) => (
           <li key={text}>{text}</li>
         ))}
       </ol>
-      <details>
-        <summary>Game formats</summary>
-        <p>
-          Play three practice rounds against four bots, or play eight quick rounds with colleagues. Tied
-          leaders share first place.
-        </p>
-        <p>
-          In tournaments, the top player at each table advances after four rounds. Scores reset each
-          stage. Ties go to the best individual rounds, then a random draw. Everyone else can follow the
-          scores.
-        </p>
-      </details>
+      {!isLocal(tab) && (
+        <details>
+          <summary>Game formats</summary>
+          <p>
+            Play three practice rounds against four bots, or play eight quick rounds with colleagues.
+            Tied leaders share first place.
+          </p>
+          <p>
+            In tournaments, the top player at each table advances after four rounds. Scores reset each
+            stage. Ties go to the best individual rounds, then a random draw. Everyone else can follow
+            the scores.
+          </p>
+        </details>
+      )}
       <button className="button primary" onClick={close}>
         Got it
       </button>
@@ -70,6 +95,7 @@ function pop() {
 }
 const navigation = [
   ['games', 'Games', Gamepad2],
+  ['leaderboard', 'Leaderboard', ChartNoAxesColumn],
   ['tournaments', 'Tournaments', Trophy],
   ['saved', 'Saved', Bookmark],
 ] as const
@@ -77,12 +103,16 @@ const navigation = [
 function App() {
   const [section, setSection] = useState<Section>('games')
   const [step, setStep] = useState<Setup | null>(invite ? 'join' : null)
-  const [game, pick] = useState<GameId>('meeting')
-  const [help, setHelp] = useState<GameId | null>(null)
+  const [game, pick] = useState<GameId>('sync')
+  const [local, setLocal] = useState<LocalId | null>(null)
+  const [help, setHelp] = useState<LibraryId | null>(null)
   const [scores, setScores] = useState(false)
   const [sound, setSound] = useState(stored('sound', true))
   const { state, send, busy, error, offset, connect, clear, setError } = useRoom()
-  const browsing = !state && !step
+  const { scores: results, record } = useScores(state)
+  const last = results.recent[0]
+  const rank = last?.rows.find((row) => row.name === last.player)?.rank
+  const browsing = !state && !step && !local
   const playing = state?.me?.active && ['first', 'second', 'result'].includes(state.phase)
   useEffect(() => {
     if (state) {
@@ -92,25 +122,31 @@ function App() {
     setScores(false)
     setHelp(null)
     window.scrollTo(0, 0)
-  }, [state?.turn, state?.code, section, step])
+  }, [state?.turn, state?.code, section, step, local])
   useEffect(() => {
     document.title =
-      'Teamplay · ' +
-      (state
-        ? games[state.game].name
-        : step === 'join'
-          ? 'Join room'
-          : step === 'host'
-            ? 'Create room'
-            : section === 'games'
-              ? 'Game library'
-              : section === 'saved'
-                ? 'Saved games'
-                : 'Tournaments')
-  }, [state?.game, section, step])
+      'Teamplays · ' +
+      (local
+        ? catalog[local].name
+        : state
+          ? games[state.game].name
+          : step === 'join'
+            ? 'Join room'
+            : step === 'host'
+              ? 'Create room'
+              : section === 'games'
+                ? 'Game library'
+                : section === 'saved'
+                  ? 'Saved games'
+                  : section === 'leaderboard'
+                    ? 'Leaderboard'
+                    : 'Tournaments')
+  }, [state?.game, section, step, local])
   function go(to: Section) {
+    if (browsing && section === to) window.scrollTo(0, 0)
     setError('')
     setStep(null)
+    setLocal(null)
     setSection(to)
     if (location.search) history.replaceState(null, '', location.pathname)
   }
@@ -118,6 +154,10 @@ function App() {
     pick(id)
     setError('')
     setStep('host')
+  }
+  function practice(id: GameId) {
+    pick(id)
+    connect({ action: 'create', game: id, mode: 'practice', profile: null })
   }
   return (
     <div
@@ -128,25 +168,46 @@ function App() {
     >
       <header className="toolbar">
         <div className="bar-inner">
-          <button className="wordmark" disabled={!!state} onClick={() => go('games')}>
-            <img alt="" src="/mark.svg" />
-            Teamplay
+          <button
+            className="wordmark"
+            aria-label="Teamplays"
+            disabled={!!state}
+            onClick={() => go('games')}
+          >
+            <img src="/mark.svg" alt="" width="48" height="42" />
+            Teamplays
           </button>
           {browsing && (
             <nav aria-label="Main navigation">
-              {navigation.map(([id, label, Icon]) => (
-                <button
-                  key={id}
-                  onClick={() => go(id)}
-                  aria-current={section === id ? 'page' : undefined}
-                >
-                  <Icon />
-                  {label}
-                </button>
-              ))}
+              {navigation
+                .filter(([id]) => multiplayer || id !== 'tournaments')
+                .map(([id, label, Icon]) => (
+                  <button
+                    key={id}
+                    className={id}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => go(id)}
+                    aria-current={section === id ? 'page' : undefined}
+                  >
+                    <Icon />
+                    <span>{label}</span>
+                    {id === 'leaderboard' && rank && <b>#{rank}</b>}
+                  </button>
+                ))}
             </nav>
           )}
           <div className="tools">
+            {browsing && (
+              <button
+                className="points"
+                title="Session points and leaderboard"
+                onClick={() => go('leaderboard')}
+              >
+                <Zap size={18} fill="#ffce23" stroke="#eca500" />
+                {results.total} Pts
+              </button>
+            )}
             {playing && (
               <button className="scores" onClick={() => setScores(true)}>
                 <Trophy />
@@ -157,7 +218,7 @@ function App() {
               className="help"
               aria-label="How to play"
               title="How to play"
-              onClick={() => setHelp(state?.game ?? game)}
+              onClick={() => setHelp(local ?? state?.game ?? game)}
             >
               <CircleHelp />
               <span>How to play</span>
@@ -174,7 +235,7 @@ function App() {
             >
               {sound ? <Volume2 /> : <VolumeX />}
             </button>
-            {browsing && (
+            {browsing && multiplayer && (
               <button
                 className="button primary join-room"
                 onClick={() => {
@@ -192,6 +253,8 @@ function App() {
       <main className={browsing ? 'browse' : 'inside'}>
         {state ? (
           <Room s={state} send={send} offset={offset} />
+        ) : local ? (
+          <LocalGame id={local} onFinish={record} back={() => setLocal(null)} />
         ) : step ? (
           <Menu
             step={step}
@@ -202,17 +265,17 @@ function App() {
             busy={busy}
             error={error}
           />
+        ) : section === 'leaderboard' ? (
+          <Leaderboard scores={results} practice={practice} />
         ) : (
           <Library
             key={section}
             section={section}
-            host={host}
+            host={multiplayer ? host : undefined}
+            playLocal={setLocal}
             explain={setHelp}
             showGames={() => go('games')}
-            practice={(id) => {
-              pick(id)
-              connect({ action: 'create', game: id, mode: 'practice', profile: null })
-            }}
+            practice={practice}
           />
         )}
       </main>

@@ -3,6 +3,7 @@ import { Check, LockKeyhole, Ticket, Timer, Trophy } from 'lucide-react'
 import { modes, seats, stalls, symbols } from '../shared/model'
 import type { Choice, Move, State } from '../shared/model'
 import { Food } from './Art'
+import { Sync } from './Sync'
 
 export type GameProps = { s: State; send: (move: Move) => void }
 export function Clock({ s, offset }: { s: State; offset: number }) {
@@ -51,7 +52,7 @@ export function Play({ s, send }: GameProps) {
   const table = s.standings.filter((p) => p.active && p.table === me.table)
   const limits = seats(table.length)
   const play = s.play
-  const ready = value !== null && (!Array.isArray(value) || picks.length === 3)
+  const ready = value !== null && (!Array.isArray(value) || picks.length === (s.game === 'sync' ? 2 : 3))
   const answer = first ? 'Lock in' : 'Confirm'
   function select(next: Choice, usePass = pass) {
     setValue(next)
@@ -70,7 +71,17 @@ export function Play({ s, send }: GameProps) {
       </span>
     )
   }
+  const sync = s.game === 'sync' && (
+    <Sync
+      s={s}
+      picks={picks}
+      guess={typeof value === 'number' ? value : null}
+      select={select}
+      locked={locked}
+    />
+  )
   function result() {
+    if (sync) return sync
     if (s.game === 'lunch') {
       return (
         <>
@@ -176,6 +187,7 @@ export function Play({ s, send }: GameProps) {
     )
   return (
     <div className="play flow">
+      {sync}
       {s.game === 'lunch' && (
         <>
           <h2>{first ? 'Pick your lunch' : 'Stay or switch?'}</h2>

@@ -4,7 +4,7 @@ import { avatars, games, modes, type Entry, type GameId } from '../shared/model'
 import { invite } from './connection'
 import { Cover } from './Art'
 import { Portrait } from './Portrait'
-import { minutes } from './Library'
+import { minutes } from './catalog'
 
 export type Setup = 'host' | 'join'
 type Props = {

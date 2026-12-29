@@ -35,7 +35,7 @@ async function waitFor(test: () => boolean) {
   }
 }
 
-for (const game of ['lunch', 'meeting', 'pitch', 'mystery'] as const)
+for (const game of ['lunch', 'meeting', 'pitch', 'mystery', 'sync'] as const)
   test(game + ' completes a knockout with 100 WebSocket players and a non-playing host', async (t) => {
     const { server, rooms } = createGameServer()
     server.listen(0, '127.0.0.1')
@@ -63,7 +63,7 @@ for (const game of ['lunch', 'meeting', 'pitch', 'mystery'] as const)
     await waitFor(() => phones.every((p) => p.state.phase === 'first'))
     assert.equal(host.state.tables, 20)
     // Reconnect one phone and confirm its private pending order survives.
-    const saved = game === 'meeting' ? 0 : game === 'pitch' ? [1, -1, -1] : 1
+    const saved = game === 'meeting' ? 0 : game === 'pitch' ? [1, -1, -1] : game === 'sync' ? [1] : 1
     phones[0].send({ action: 'choose', value: saved, turn: phones[0].state.turn })
     await waitFor(() => JSON.stringify(phones[0].state.me?.choice) === JSON.stringify(saved))
     const ticket = phones[0].ticket
@@ -84,7 +84,13 @@ for (const game of ['lunch', 'meeting', 'pitch', 'mystery'] as const)
           for (const p of phones)
             if (p.state.me?.active) {
               const picks =
-                game === 'meeting' ? [0, [1, 2, 3]] : game === 'pitch' ? [[0, 1, 2], 0] : [2, 2]
+                game === 'meeting'
+                  ? [0, [1, 2, 3]]
+                  : game === 'pitch'
+                    ? [[0, 1, 2], 0]
+                    : game === 'sync'
+                      ? [[1, 2], 0]
+                      : [2, 2]
               p.send({
                 action: 'choose',
                 value: picks[phase === 'first' ? 0 : 1],
@@ -96,6 +102,8 @@ for (const game of ['lunch', 'meeting', 'pitch', 'mystery'] as const)
         await waitFor(() => everyone.every((p) => p.state.phase === 'result'))
         const active = phones.filter((p) => p.state.me!.active)
         if (game === 'lunch') assert.ok(active.every((p) => p.state.me!.score === round))
+        else if (game === 'sync')
+          assert.ok(active.every((p) => p.state.play.sync?.reveal?.shared.length === 2))
         else assert.ok(active.every((p) => p.state.play.office?.kind === game))
         if (game === 'pitch')
           assert.equal(

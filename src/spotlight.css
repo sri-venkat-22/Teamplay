@@ -1,0 +1,517 @@
+.featured {
+  isolation: isolate;
+  position: relative;
+  overflow: clip;
+  border-bottom: 1px solid #e8ded3;
+  background: linear-gradient(110deg, #fffefa 25%, #fff6ed 100%);
+}
+.featured::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background-color: #ffc599af;
+  mask-image: radial-gradient(ellipse 43% 96% at 78% 56%, black, transparent);
+  transition: background-color 0.45s ease;
+}
+.featured:has(.featured-card:is(.boost, .emoji, .mystery))::after {
+  background-color: #a9daffd9;
+}
+.featured:has(.featured-card:is(.sudoku, .poll))::after {
+  background-color: #9be8d4c9;
+}
+.featured:has(.featured-card:is(.prism, .meeting))::after {
+  background-color: #ccb9ffcc;
+}
+.featured:has(.featured-card:is(.xox, .lunch))::after {
+  background-color: #ffb39bce;
+}
+.featured::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#99501e38 0.85px, transparent 1.2px) center / 19px 19px;
+  mask-image: linear-gradient(90deg, #000b, #0002 16%, #0002 30%, black 62%);
+}
+.feature-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: min(calc(100% - 2 * var(--gutter)), var(--page));
+  margin: auto;
+  padding-block: clamp(58px, 5.2vw, 80px);
+}
+.feature-copy {
+  position: relative;
+}
+.feature-copy h1 {
+  width: fit-content;
+  position: relative;
+  font: 740 clamp(3.3rem, 5.65vw, 5.05rem)/1.01 var(--headline);
+  letter-spacing: -0.041em;
+  color: #1d1c20;
+}
+.feature-copy h1 svg {
+  position: absolute;
+  right: 3%;
+  bottom: -0.23em;
+  width: 62%;
+  height: 0.25em;
+  color: #ff681e;
+}
+.feature-copy p {
+  font-weight: 450;
+  font-size: clamp(1.02rem, 1.4vw, 1.24rem);
+  letter-spacing: -0.015em;
+  line-height: 1.53;
+  color: #555352;
+  max-width: min(94%, 23em);
+  margin: 29px 0 28px;
+  text-wrap: pretty;
+}
+.feature-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.feature-actions .button {
+  border-radius: 11px;
+  min-height: 50px;
+  padding-inline: 21px;
+  font-weight: 690;
+  font-size: 1rem;
+  letter-spacing: -0.018em;
+}
+.browse-games {
+  color: white;
+  background: var(--orange);
+  box-shadow:
+    inset 0 -2px 0 #97220026,
+    0 3px 8px #bd400c19;
+}
+.browse-games:hover {
+  background: #b73a04;
+}
+.browse-games svg,
+.shuffle-games svg {
+  transition: transform 0.22s;
+}
+.browse-games:hover svg {
+  transform: translateY(3px);
+}
+.shuffle-games {
+  background: #ffffffdb;
+  border-color: #dcd9d5;
+  box-shadow: 0 2px 3px #29170308;
+}
+.shuffle-games:hover {
+  background: white;
+  border-color: #ada79e;
+}
+.shuffle-games:hover svg {
+  transform: rotate(-22deg);
+}
+.play-trail {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.trail-route {
+  stroke: #f8833d;
+  stroke-width: 2;
+  fill: none;
+  stroke-dasharray: 6 9;
+  stroke-linecap: round;
+  opacity: 0.65;
+  animation: trail 28s linear infinite;
+}
+.trail-stop {
+  stroke: #ed823a;
+  stroke-width: 2;
+  fill: #fff7ec;
+}
+.trail-token {
+  fill: #f86b21;
+  animation: travel 22s linear infinite;
+}
+@keyframes trail {
+  to {
+    stroke-dashoffset: -150;
+  }
+}
+@keyframes travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+.game-deck {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  isolation: isolate;
+  touch-action: pan-y pinch-zoom;
+}
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.play-die,
+.play-spark {
+  position: absolute;
+  pointer-events: none;
+  transition: transform 0.45s ease-out;
+}
+.play-die {
+  width: 12.5%;
+  bottom: -8%;
+  left: -3%;
+  transform: translate(calc(var(--mx, 0) * 28px), calc(var(--my, 0) * 25px)) rotate(-21deg);
+  filter: drop-shadow(0 6px 3px #95380924);
+}
+.play-spark {
+  width: 9%;
+  top: -8%;
+  right: -1%;
+  transform: translate(calc(var(--mx, 0) * -35px), calc(var(--my, 0) * -20px)) rotate(13deg);
+}
+.game-stack {
+  position: relative;
+  width: 68%;
+  max-width: 394px;
+  isolation: isolate;
+}
+.game-stack::before,
+.game-stack::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 2.5% 1%;
+  border-radius: 24px;
+  border: 5px solid white;
+  background: repeating-linear-gradient(135deg, #b3a0ff 0 6px, #a590f2 6px 9px);
+  box-shadow:
+    0 1px 2px #28201929,
+    0 10px 26px #642e1019;
+  transform: translate(-5%, 1%) rotate(-9deg);
+  transition: transform 0.45s ease-out;
+}
+.game-stack::after {
+  background: repeating-linear-gradient(135deg, #75d9c0 0 6px, #5aceb0 6px 9px);
+  transform: translate(5%, 2%) rotate(9deg);
+}
+.top-card {
+  animation: deal 0.36s cubic-bezier(0.2, 0.85, 0.3, 1.12);
+  transform-origin: 50% 80%;
+}
+@keyframes deal {
+  from {
+    opacity: 0.3;
+    transform: translate(12%, 2%) rotate(6deg) scale(0.94);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .game-stack:hover::before {
+    transform: translate(-7%, 1%) rotate(-12deg);
+  }
+  .game-stack:hover::after {
+    transform: translate(7%, 2%) rotate(12deg);
+  }
+}
+.game-deck > button {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: #fffefa;
+  border-radius: 50%;
+  border: 1px solid #e0d8cf;
+  width: 42px;
+  aspect-ratio: 1;
+  box-shadow: 0 2px 4px #4f2d1110;
+}
+.game-deck > button:hover {
+  background: white;
+  border-color: #a79887;
+  color: var(--orange);
+}
+.featured-card {
+  padding: 10px 10px 16px;
+  background: white;
+  border-radius: 24px;
+  box-shadow:
+    0 2px 3px #4031241c,
+    0 21px 42px -10px #693a173b,
+    0 0 0 1px #422d1617;
+}
+.featured-card .show-rules {
+  border-radius: 15px;
+}
+.featured-card .cover {
+  aspect-ratio: 2.04;
+}
+.featured-card .cover.sync {
+  background:
+    url(/assets/sync.webp) no-repeat center bottom / auto 92%,
+    repeating-conic-gradient(from 1deg at 48% 40%, #ffea8e70 0 11deg, transparent 11deg 24deg),
+    #ffd247;
+}
+.featured-card .bookmark {
+  width: 32px;
+  height: 32px;
+  top: 10px;
+  right: 10px;
+}
+.featured-card .card-content {
+  padding: 14px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.featured-card h2 {
+  font: 760 clamp(1.21rem, 1.85vw, 1.55rem)/1.05 var(--headline);
+  letter-spacing: -0.04em;
+}
+.featured-card h2 .lucide {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.featured-card .meta {
+  order: 1;
+  font-size: 0.78rem;
+  gap: 10px;
+}
+.featured-card .card-actions {
+  padding-inline: 6px;
+}
+.featured-card .card-actions .host {
+  background: var(--ink);
+  color: white;
+}
+.featured-card .card-actions .button {
+  flex: 1;
+  min-height: 43px;
+  padding-inline: 6px;
+  gap: 6px;
+}
+.featured-card .card-actions .host:hover {
+  background: #393737;
+}
+
+.featured-card:is(.meeting, .emoji) .meta span:first-child {
+  display: none;
+}
+@media (max-width: 1370px) {
+  .trail-edge {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  .featured-card .meta span:first-child {
+    display: none;
+  }
+  .featured-card .card-actions .button {
+    font-size: 0.84rem;
+  }
+  .featured-card .card-actions .practice {
+    flex: 1.18;
+  }
+  .game-deck > button {
+    width: 37px;
+  }
+  .feature-actions .button {
+    padding-inline: 16px;
+    font-size: 0.91rem;
+  }
+}
+@media (max-width: 980px) {
+  .featured-card .card-actions svg {
+    display: none;
+  }
+}
+@media (max-width: 910px) {
+  .feature-inner {
+    grid-template-columns: 47% 53%;
+    padding-block: 53px;
+  }
+  .feature-copy h1 {
+    font-size: 5.7vw;
+  }
+  .feature-copy p {
+    font-size: 0.95rem;
+    margin-block: 20px;
+    max-width: 92%;
+  }
+  .feature-actions .button {
+    min-height: 44px;
+    padding-inline: 11px;
+    font-size: 0.85rem;
+  }
+  .feature-actions {
+    gap: 7px;
+  }
+  .featured-card {
+    padding: 7px 7px 11px;
+    border-radius: 19px;
+  }
+  .featured-card .card-content {
+    padding: 11px 5px;
+  }
+  .featured-card .card-actions {
+    gap: 6px;
+    padding-inline: 3px;
+  }
+  .featured-card .card-actions .button {
+    font-size: 0.78rem;
+    min-height: 39px;
+  }
+  .game-deck > button {
+    width: 33px;
+  }
+  .game-stack {
+    width: 70%;
+  }
+  .play-die {
+    width: 11%;
+    left: 1%;
+    bottom: -12%;
+  }
+  .featured-card h2 .lucide {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .feature-inner {
+    grid-template-columns: 1fr;
+    gap: 41px;
+    justify-items: center;
+    padding-block: 36px 43px;
+  }
+  .feature-copy {
+    text-align: center;
+  }
+  .feature-copy h1 {
+    font-size: clamp(2.52rem, 10.6vw, 3.45rem);
+    margin: auto;
+  }
+  .feature-copy p {
+    font-size: 0.94rem;
+    max-width: min(95%, 24em);
+    margin: 17px auto 18px;
+  }
+  .feature-actions {
+    justify-content: center;
+    gap: 10px;
+  }
+  .feature-actions .button {
+    padding-inline: 15px;
+  }
+  .play-trail {
+    height: 48%;
+    width: 220%;
+    top: auto;
+    left: -119%;
+    bottom: 0;
+  }
+  .featured::before {
+    mask-image: linear-gradient(150deg, #0003, #0001 32%, black 66%);
+  }
+  .featured {
+    background: #fffdf7;
+  }
+  .featured::after {
+    mask-image: radial-gradient(ellipse 100% 60% at 55% 83%, black, transparent);
+  }
+  .game-deck {
+    width: min(100%, 480px);
+  }
+  .game-stack {
+    width: min(75%, 340px);
+  }
+  .game-stack::before,
+  .game-stack::after {
+    border-radius: 16px;
+    border-width: 3px;
+  }
+  .featured-card .cover {
+    aspect-ratio: 2.45;
+  }
+  .featured-card .cover.sync {
+    background-size:
+      78% auto,
+      auto,
+      auto;
+  }
+  .featured-card .bookmark {
+    width: 28px;
+    height: 28px;
+    top: 7px;
+    right: 7px;
+  }
+  .featured-card .bookmark svg {
+    width: 15px;
+  }
+  .featured-card .card-content {
+    padding-block: 10px;
+  }
+  .featured-card .meta {
+    font-size: 0.73rem;
+  }
+  .featured-card h2 {
+    font-size: 1.19rem;
+  }
+  .play-die {
+    width: 11%;
+    bottom: -13%;
+    left: 0;
+  }
+  .play-spark {
+    right: 1%;
+    top: -13%;
+  }
+}
+@media (max-width: 360px) {
+  .feature-inner {
+    padding-block: 28px 36px;
+    gap: 35px;
+  }
+  .feature-actions .button {
+    font-size: 0.8rem;
+    padding-inline: 10px;
+  }
+  .featured-card .card-actions .button {
+    font-size: 0.71rem;
+    padding-inline: 1px;
+  }
+  .featured-card h2 {
+    font-size: 1.02rem;
+  }
+  .featured-card .meta {
+    font-size: 0.68rem;
+  }
+  .game-deck > button {
+    width: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-die {
+    transform: rotate(-21deg);
+  }
+  .play-spark {
+    transform: rotate(13deg);
+  }
+  .trail-token {
+    display: none;
+  }
+}

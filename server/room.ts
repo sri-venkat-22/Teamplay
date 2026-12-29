@@ -15,6 +15,7 @@ import {
   shuffle,
 } from './games.ts'
 import { missions, polls } from './content.ts'
+import { prompts } from '../shared/sync.ts'
 
 // Distribute the remainder across the tables instead of leaving one player alone.
 export function splitTables(pool: Player[], knockout: boolean) {
@@ -85,8 +86,9 @@ export class Room {
     this.turn++
     const seconds = {
       lobby: 0,
-      first: { meeting: 8, pitch: 23, mystery: 14, emoji: 20, lunch: 16, poll: 16 }[this.game],
+      first: { sync: 17, meeting: 8, pitch: 23, mystery: 14, emoji: 20, lunch: 16, poll: 16 }[this.game],
       second: {
+        sync: 12,
         meeting: 16,
         pitch: this.tables[0]?.length > 5 ? 30 : 19,
         mystery: 21,
@@ -116,7 +118,7 @@ export class Room {
       'Wait for offline players or remove them to start.',
     )
     this.caseDeck = shuffle(cases.map((_, i) => i))
-    this.pollDeck = shuffle(polls.map((_, i) => i))
+    this.pollDeck = shuffle((this.game === 'sync' ? prompts : polls).map((_, i) => i))
     this.missionDeck = shuffle(missions.map((_, i) => i))
     this.newStage(shuffle([...this.players.values()]))
   }
@@ -163,12 +165,12 @@ export class Room {
     switch (this.phase) {
       case 'first':
         if (isOffice(this.game)) this.office.forEach((o) => o.nextPhase())
-        else for (const table of this.tables) secondPhase(this.game, table)
+        else for (const table of this.tables) secondPhase(this.game, table, this.round)
         this.setPhase('second')
         break
       case 'second':
         if (isOffice(this.game)) this.office.forEach((o) => o.score())
-        else for (const table of this.tables) scoreTable(this.game, table)
+        else for (const table of this.tables) scoreTable(this.game, table, this.question)
         this.setPhase('result')
         break
       case 'result':
@@ -192,6 +194,7 @@ export class Room {
     this.finalScores = undefined
     this.stage = this.round = 0
     for (const p of this.players.values()) {
+      p.icebreaker = undefined
       p.startStage(0)
       p.startRound(0)
       p.active = true
@@ -285,6 +288,7 @@ export class Room {
         p && row
           ? {
               ...row,
+              ...(this.phase === 'done' && p.icebreaker && { icebreaker: p.icebreaker }),
               first: p.first,
               choice:
                 this.phase === 'first'

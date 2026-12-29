@@ -14,6 +14,7 @@ import {
 import { games, modes, type Move } from '../shared/model'
 import type { State } from '../shared/model'
 import { Portrait } from './Portrait'
+import { ConversationStarter } from './Sync'
 import { Dialog } from './Dialog'
 import { Cover, QR } from './Art'
 import { Play, RoundBar, type GameProps } from './Play'
@@ -33,7 +34,7 @@ function Invite({ s }: { s: State }) {
   async function share() {
     try {
       await navigator.share({
-        title: 'Teamplay',
+        title: 'Teamplays',
         text: 'Join my ' + games[s.game].name + ' room!',
         url: s.invite,
       })
@@ -219,6 +220,7 @@ export function Board({ s }: { s: State }) {
 
 function Summary({ s, send }: GameProps) {
   const actions = {
+    sync: ['Picking favourites', 'Guessing hidden picks'],
     meeting: ['Studying the call', 'Finding changes'],
     pitch: ['Building pitches', 'Voting'],
     mystery: ['Passing records', 'Solving cases'],
@@ -266,6 +268,7 @@ function Summary({ s, send }: GameProps) {
           </p>
         )}
       </div>
+      {done && <ConversationStarter s={s} />}
       {done &&
         (s.host ? (
           <button className="button primary" onClick={() => send({ action: 'reset' })}>

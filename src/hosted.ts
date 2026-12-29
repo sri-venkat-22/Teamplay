@@ -16,16 +16,17 @@ export function hosted(entry: Entry, receive: (packet: Packet) => void, lost: ()
     const timeout = window.setTimeout(() => controller.abort(), 10000)
     try {
       let response: Response
-      do {
-        response = await fetch('/play', {
+      for (;;) {
+        response = await fetch(import.meta.env.VITE_PLAY_URL || '/play', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(message),
           signal: controller.signal,
         })
-        if (response.status === 409)
-          await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 300))
-      } while (response.status === 409)
+        // A room revision conflict or a throttled Lambda invocation didn't apply the move.
+        if (response.status !== 409 && response.status !== 429) break
+        await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 300))
+      }
       if (!response.ok) throw new Error('Room service unavailable')
       const packet: Packet = await response.json()
       if ('state' in packet) {

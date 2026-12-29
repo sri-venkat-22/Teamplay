@@ -1,0 +1,428 @@
+.local-game {
+  margin: auto;
+  max-width: 558px;
+  text-align: center;
+  gap: 16px;
+}
+.local-game h1 {
+  font-size: 1.65rem;
+}
+.local-game .panel-title .icon {
+  border-radius: 50%;
+}
+.local-game small {
+  line-height: 1.4;
+}
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: var(--sand);
+  border-radius: 14px;
+  margin: 0 auto;
+  width: min(100%, 365px);
+}
+.mode-switch button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  border-radius: 10px;
+  min-height: 39px;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.mode-switch button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: 0 2px 3px #442b1021;
+  color: var(--green);
+}
+.local-finish {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.local-finish .button {
+  min-width: 165px;
+}
+
+/* Sudoku */
+.local-game.sudoku {
+  gap: 12px;
+  max-width: 510px;
+}
+.puzzle-top,
+.puzzle-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 650;
+  font-size: 0.92rem;
+}
+.sudoku-board,
+.digits-pad {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+.sudoku-board {
+  aspect-ratio: 1;
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  border: 2px solid #847b70;
+  background: white;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.sudoku-board button {
+  border-right: 1px solid #ded7c9;
+  border-bottom: 1px solid #ded7c9;
+  font-size: clamp(1.03rem, 4.8vw, 1.45rem);
+  color: #006d4b;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.sudoku-board .given {
+  color: var(--ink);
+  font-weight: 770;
+}
+.sudoku-board button:nth-child(3n) {
+  border-right: 2px solid #958c7e;
+}
+.sudoku-board button:nth-child(9n) {
+  border-right: none;
+}
+.sudoku-board button:nth-child(n + 19):nth-child(-n + 27),
+.sudoku-board button:nth-child(n + 46):nth-child(-n + 54) {
+  border-bottom: 2px solid #958c7e;
+}
+.sudoku-board button:nth-child(n + 73) {
+  border-bottom: none;
+}
+.sudoku-board .peer {
+  background: #fff6d6;
+}
+.sudoku-board .same {
+  background: #ffe49c;
+}
+.sudoku-board button[aria-pressed='true'] {
+  background: #c3efd8;
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.sudoku-board button.invalid {
+  color: #a31837;
+  background: #ffdee1;
+}
+.sudoku-board button:focus-visible {
+  outline-offset: -3px;
+}
+.pencil {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  position: absolute;
+  inset: 2px;
+  font-size: clamp(0.46rem, 2.2vw, 0.68rem);
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1;
+  align-items: center;
+}
+.digits-pad {
+  gap: 5px;
+}
+.digits-pad button,
+.puzzle-actions button,
+.xox-board button {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: 0 2px var(--line);
+}
+.digits-pad button {
+  color: var(--green);
+  font-size: 1.2rem;
+  min-height: 44px;
+}
+.puzzle-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.puzzle-actions button {
+  color: var(--muted);
+  font-size: 0.84rem;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+}
+.puzzle-actions button .lucide {
+  width: 17px;
+  height: 17px;
+}
+.puzzle-actions button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+.puzzle-actions button:disabled,
+.digits-pad button:disabled {
+  opacity: 0.55;
+}
+.local-game :is(.digits-pad, .puzzle-actions, .xox-board) button:enabled:hover {
+  border-color: var(--green);
+  background-color: var(--soft);
+}
+/* Shared turn indicator */
+.duel-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.duel-scores > div {
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: var(--sand);
+  font-weight: 650;
+}
+.duel-scores b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.duel-scores > div.current {
+  border-color: var(--green);
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+/* XOX */
+.xox-board {
+  display: grid;
+  width: min(100%, 342px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: auto;
+  aspect-ratio: 1;
+}
+.xox-board button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+}
+.xox-board button.won {
+  background: #fff0ae;
+  border-color: #dca535;
+  box-shadow: 0 2px #dca535;
+}
+.xox .lucide-x {
+  color: #146cba;
+}
+.xox .lucide-circle {
+  color: #d2483d;
+}
+/* Prism Rush */
+.prism-table {
+  display: grid;
+  gap: 14px;
+  background: var(--sand);
+  padding: 15px;
+  border-radius: 22px;
+}
+.crystals {
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+}
+.crystals button {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  min-width: 113px;
+  font-size: 0.85rem;
+}
+.prism-card {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 5/7;
+  border-radius: 14px;
+  color: white;
+  position: relative;
+  background: var(--tone);
+  border: 2px solid #ffffffc4;
+  box-shadow:
+    0 3px #231d2e30,
+    inset 0 -4px #231d2e24;
+}
+.prism-card::before {
+  position: absolute;
+  content: '';
+  inset: 5px;
+  border-radius: 9px;
+  border: 1px solid #fff7;
+}
+.prism-card .lucide {
+  width: 51%;
+  height: auto;
+  filter: drop-shadow(0 3px 2px #1c103a33);
+}
+.prism-card i {
+  position: absolute;
+  top: 9%;
+  left: 14%;
+  font-style: normal;
+  font-size: 0.62rem;
+  font-weight: 850;
+}
+.hue0 {
+  --tone: #096fbc;
+}
+.hue1 {
+  --tone: #c72a5a;
+}
+.hue2 {
+  --tone: #ffbc3b;
+  color: #562500;
+}
+.hue3 {
+  --tone: #7740ce;
+}
+.crystals .prism-card {
+  width: 100px;
+  clip-path: polygon(50% 0, 100% 23%, 100% 77%, 50% 100%, 0 77%, 0 23%);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 0;
+}
+.crystals .prism-card::before {
+  inset: 0;
+  border: 0;
+  background: conic-gradient(
+    from 60deg,
+    transparent 0 60deg,
+    #07083321 60deg 120deg,
+    #fff2 120deg 180deg,
+    transparent 180deg 240deg,
+    #fff3 240deg 300deg,
+    #fff1 300deg
+  );
+}
+.crystals .prism-card i {
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.crystals .prism-card .lucide {
+  width: 38%;
+}
+.crystals button:enabled {
+  filter: drop-shadow(0 0 4px #f5b500);
+  color: var(--green);
+}
+.crystals:has(:enabled) button:disabled,
+.hand button:disabled {
+  opacity: 0.47;
+}
+.hand {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 8px;
+}
+.hand b {
+  display: block;
+  font-size: 0.9rem;
+  margin-top: 8px;
+}
+.hand button[aria-pressed='true'] .prism-card {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+.hand button:enabled:hover .prism-card {
+  border-color: var(--green);
+}
+@media (max-width: 600px) {
+  .local-game {
+    gap: 14px;
+  }
+  .local-game h1 {
+    font-size: 1.44rem;
+  }
+  .local-game .panel-title .icon {
+    width: 35px;
+    height: 35px;
+  }
+  .local-game .panel-title {
+    gap: 9px;
+  }
+  .puzzle-top,
+  .puzzle-top .link,
+  .mode-switch button,
+  .duel-scores > div {
+    font-size: 0.84rem;
+  }
+  .duel-scores > div {
+    padding: 10px 8px;
+  }
+  .puzzle-actions button {
+    flex-direction: column;
+    gap: 4px;
+    padding-block: 7px;
+    font-size: 0.75rem;
+  }
+  .digits-pad {
+    gap: 3px;
+  }
+  .digits-pad button {
+    font-size: 1.08rem;
+    min-height: 39px;
+    border-radius: 9px;
+  }
+  .prism-table {
+    padding: 12px;
+    gap: 12px;
+  }
+  .prism-table p {
+    font-size: 0.9rem;
+  }
+  .crystals {
+    gap: 16px;
+  }
+  .crystals .prism-card {
+    width: 83px;
+  }
+  .hand {
+    gap: 6px;
+  }
+  .hand .prism-card {
+    border-radius: 10px;
+    border-width: 1px;
+  }
+  .hand .prism-card::before {
+    inset: 3px;
+    border-radius: 7px;
+  }
+  .hand .prism-card i {
+    font-size: 0.5rem;
+  }
+  .xox-board button .lucide {
+    max-width: 70%;
+  }
+}
+@media (max-width: 360px) {
+  .duel-scores > div {
+    font-size: 0.77rem;
+    gap: 3px;
+  }
+  .crystals button {
+    min-width: 96px;
+    font-size: 0.76rem;
+  }
+  .hand .prism-card i {
+    font-size: 0.42rem;
+  }
+}
