@@ -1,3 +1,6 @@
+import { isOffice } from '../shared/office.ts'
+import { OfficeRound } from './office.ts'
+import { cases } from './office-content.ts'
 import { randomUUID } from 'node:crypto'
 import { games, modes } from '../shared/model.ts'
 import type { Command, GameId, Match, Mode, Phase, Profile, Row, State } from '../shared/model.ts'
@@ -46,6 +49,8 @@ export class Room {
   pollDeck: number[] = []
   missionDeck: number[] = []
   question = 0
+  office: OfficeRound[] = []
+  caseDeck: number[] = []
   constructor(
     public code: string,
     public game: GameId,
@@ -80,16 +85,27 @@ export class Room {
     this.turn++
     const seconds = {
       lobby: 0,
-      first: this.game === 'emoji' ? 20 : 16,
-      second: 13,
-      result: 8,
+      first: { meeting: 8, pitch: 23, mystery: 14, emoji: 20, lunch: 16, poll: 16 }[this.game],
+      second: {
+        meeting: 16,
+        pitch: this.tables[0]?.length > 5 ? 30 : 19,
+        mystery: 21,
+        emoji: 13,
+        lunch: 13,
+        poll: 13,
+      }[this.game],
+      result: isOffice(this.game) ? 10 : 8,
       break: 12,
       done: 0,
     }[phase]
     this.until = seconds ? this.now() + seconds * 1000 : 0
     if (phase === 'first' || phase === 'second') {
       for (const table of this.tables)
-        for (const p of table) if (p.bot) botChoice(this.game, table, p, phase)
+        for (const p of table)
+          if (p.bot) {
+            if (isOffice(this.game)) this.office[p.table].bot(p, phase)
+            else botChoice(this.game, table, p, phase)
+          }
     }
   }
   start() {
@@ -99,6 +115,7 @@ export class Room {
       [...this.players.values()].every((p) => p.online),
       'Wait for offline players or remove them to start.',
     )
+    this.caseDeck = shuffle(cases.map((_, i) => i))
     this.pollDeck = shuffle(polls.map((_, i) => i))
     this.missionDeck = shuffle(missions.map((_, i) => i))
     this.newStage(shuffle([...this.players.values()]))
@@ -116,6 +133,10 @@ export class Room {
     for (const table of this.tables) {
       table.forEach((p, i) => p.startRound(this.missionDeck[(index + i) % this.missionDeck.length]))
     }
+    this.office = []
+    const game = this.game
+    if (isOffice(game))
+      this.office = this.tables.map((t) => new OfficeRound(game, t, this.caseDeck, index))
     this.setPhase('first')
   }
   finishStage() {
@@ -141,11 +162,13 @@ export class Room {
   advance() {
     switch (this.phase) {
       case 'first':
-        for (const table of this.tables) secondPhase(this.game, table)
+        if (isOffice(this.game)) this.office.forEach((o) => o.nextPhase())
+        else for (const table of this.tables) secondPhase(this.game, table)
         this.setPhase('second')
         break
       case 'second':
-        for (const table of this.tables) scoreTable(this.game, table)
+        if (isOffice(this.game)) this.office.forEach((o) => o.score())
+        else for (const table of this.tables) scoreTable(this.game, table)
         this.setPhase('result')
         break
       case 'result':
@@ -163,6 +186,7 @@ export class Room {
     return true
   }
   reset() {
+    this.office = []
     this.tables = []
     this.history = []
     this.finalScores = undefined
@@ -187,7 +211,10 @@ export class Room {
     check(p || token === this.host, 'Your seat is no longer available.')
     if (data.action === 'choose') {
       check(p, 'Spectators cannot play.')
-      choose(p, this.game, this.phase, data.value, data.pass, data.lock)
+      if (isOffice(this.game)) {
+        check(p.active && this.office[p.table], 'Your table is no longer playing.')
+        this.office[p.table].choose(p, this.phase, data.value, data.lock)
+      } else choose(p, this.game, this.phase, data.value, data.pass, data.lock)
       if (this.tables.every((table) => table.every((a) => a.locked))) this.advance()
       return
     }
@@ -237,6 +264,7 @@ export class Room {
     check(p || token === this.host, 'Your seat is no longer available.')
     const row = standings.find((r) => r.name === p?.name)
     const inGame = p && p.active && ['first', 'second', 'result'].includes(this.phase)
+    const office = inGame && p ? this.office[p.table] : undefined
     return {
       code: this.code,
       game: this.game,
@@ -258,13 +286,22 @@ export class Room {
           ? {
               ...row,
               first: p.first,
-              choice: this.phase === 'first' ? p.first : p.second,
+              choice:
+                this.phase === 'first'
+                  ? p.first
+                  : office?.game === 'meeting'
+                    ? office.desks[office.table.indexOf(p)].marks
+                    : p.second,
               passes: p.passes,
               pass: p.pass,
               locked: p.locked,
             }
           : undefined,
-      play: inGame ? roundView(this.game, this.tables[p.table], p, this.phase, this.question) : {},
+      play: inGame
+        ? office
+          ? { office: office.view(p, this.phase) }
+          : roundView(this.game, this.tables[p.table], p, this.phase, this.question)
+        : {},
     }
   }
 }

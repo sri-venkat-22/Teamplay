@@ -1,56 +1,7 @@
+import { isOffice } from '../shared/office'
 import type { GameId } from '../shared/model'
 import { useMemo } from 'react'
 
-export function Title() {
-  return (
-    <h1 className="logo" aria-label="Canteen Chaos">
-      <svg viewBox="0 0 560 229" aria-hidden="true">
-        <defs>
-          <path id="arc" d="M40 122 Q280 52 520 122" />
-          <path id="tilt" d="M63 204 Q275 170 497 186" />
-          <linearGradient id="sunny" x2="0" y2="100%">
-            <stop stopColor="#ffe854" />
-            <stop offset="1" stopColor="#ffad13" />
-          </linearGradient>
-        </defs>
-        {['Canteen', 'Chaos'].map((text, i) => (
-          <g
-            key={text}
-            fontSize={i ? 123 : 98}
-            letterSpacing={i ? -4 : -3}
-            strokeLinejoin="round"
-            textAnchor="middle"
-          >
-            {[
-              ['#412437', 24, 9],
-              ['#412437', 21, 0],
-              ['#fff9e2', 13, 0],
-              ['#472133', 7, 0],
-              ['#472133', 0, 0],
-            ].map(([color, width, y], j) => (
-              <text
-                key={j}
-                transform={'translate(0 ' + y + ')'}
-                stroke={String(color)}
-                strokeWidth={width}
-                fill={j === 4 ? (i ? 'url(#sunny)' : '#fff9e2') : String(color)}
-              >
-                <textPath href={i ? '#tilt' : '#arc'} startOffset="50%">
-                  {text}
-                </textPath>
-              </text>
-            ))}
-          </g>
-        ))}
-        <g stroke="#452338" strokeWidth="4" strokeLinejoin="round" fill="#ffda36">
-          <path d="M55 112l5 15 15 5-15 6-5 16-6-16-16-6 16-5Z" />
-          <path d="M503 125l6 19 18 6-18 6-6 20-7-20-18-6 18-6Z" />
-          <path d="M492 31l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z" />
-        </g>
-      </svg>
-    </h1>
-  )
-}
 function Smile() {
   return (
     <>
@@ -65,6 +16,7 @@ function Smile() {
   )
 }
 export function Art({ kind }: { kind: GameId | 'pizza' | 'toast' }) {
+  if (isOffice(kind)) return <span className={'art cover ' + kind} aria-hidden="true" />
   if (kind === 'lunch') return <img className="art" src="/dumpling.svg" alt="" draggable={false} />
   return (
     <svg className="art" aria-hidden="true" viewBox="0 0 130 114">

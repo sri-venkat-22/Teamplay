@@ -2,7 +2,7 @@
   "name": "canteen-chaos",
   "version": "1.0.0",
   "private": true,
-  "description": "Three multiplayer games for a team break or an office knockout tournament.",
+  "description": "Six multiplayer games for a team break or an office knockout tournament.",
   "type": "module",
   "engines": {
     "node": ">=22.13"

@@ -1,3 +1,4 @@
+import { OfficePlay } from './OfficePlay'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -85,6 +86,7 @@ function Lobby({ s, send }: GameProps) {
         </div>
       </div>
       <Invite s={s} />
+      <p className="muted">{games[s.game].pitch}</p>
       <div className="lobby-count">
         <b>
           Players ({s.standings.length}/{mode.limit})
@@ -164,7 +166,9 @@ export function Board({ s }: { s: State }) {
                       {match.winner}
                       {match.drawn ? ' (draw)' : ''}
                     </b>
-                    <strong>{match.score} pts</strong>
+                    <strong>
+                      {match.score} {match.score === 1 ? 'pt' : 'pts'}
+                    </strong>
                     <small>{match.players.join(' · ')}</small>
                   </li>
                 ))}
@@ -184,7 +188,9 @@ export function Board({ s }: { s: State }) {
                   {avatars[p.avatar]} {p.name}
                   {s.me?.name === p.name && s.mode !== 'practice' ? ' (you)' : ''}
                 </b>
-                <strong>{p.score} pts</strong>
+                <strong>
+                  {p.score} {p.score === 1 ? 'pt' : 'pts'}
+                </strong>
               </li>
             ))}
           </ol>
@@ -195,6 +201,14 @@ export function Board({ s }: { s: State }) {
 }
 
 function Summary({ s, send }: GameProps) {
+  const actions = {
+    meeting: ['Studying the call', 'Finding changes'],
+    pitch: ['Building pitches', 'Voting'],
+    mystery: ['Passing records', 'Solving cases'],
+    lunch: ['Choosing stalls', 'Staying or switching'],
+    poll: ['Voting', 'Predicting the result'],
+    emoji: ['Sending clues', 'Decoding missions'],
+  }[s.game]
   const done = s.phase === 'done'
   const pause = s.phase === 'break'
   const winners = s.standings.filter((p) => p.active && p.rank === 1)
@@ -231,11 +245,7 @@ function Summary({ s, send }: GameProps) {
           <p>
             {s.me && !s.me.active ? 'You’re out of the bracket. ' : ''}
             {s.tables} {s.tables === 1 ? 'table' : 'tables'} ·{' '}
-            {s.phase === 'first'
-              ? 'First choices'
-              : s.phase === 'second'
-                ? 'Final choices'
-                : 'Round results'}
+            {s.phase === 'first' ? actions[0] : s.phase === 'second' ? actions[1] : 'Round results'}
           </p>
         )}
       </div>
@@ -270,7 +280,15 @@ export function Room({ s, send, offset }: GameProps & { offset: number }) {
       ) : (
         <>
           {!done && <RoundBar s={s} offset={offset} />}
-          {playing ? <Play key={s.turn} s={s} send={send} /> : <Summary s={s} send={send} />}
+          {playing ? (
+            s.play.office ? (
+              <OfficePlay key={s.turn} s={s} send={send} />
+            ) : (
+              <Play key={s.turn} s={s} send={send} />
+            )
+          ) : (
+            <Summary s={s} send={send} />
+          )}
         </>
       )}
       <div className="room-actions">

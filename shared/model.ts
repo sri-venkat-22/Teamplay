@@ -1,4 +1,32 @@
+import type { OfficeView } from './office.ts'
 export const games = {
+  meeting: {
+    name: 'Meeting Mutants',
+    pitch: 'Study a video call, then spot three things that changed while the screen was frozen.',
+    steps: [
+      'Study the six desks for eight seconds. The people are fictional and your camera stays off.',
+      'Three desk objects change. Tap those three colleagues, then lock in your picks.',
+      'Each correct screen earns 2 points. Compare the original objects at the reveal.',
+    ],
+  },
+  pitch: {
+    name: 'Pitch, Please',
+    pitch: 'Build a product pitch from three cards and vote anonymously for the best idea.',
+    steps: [
+      'Choose one product, one audience and one promise. You can change cards until you submit.',
+      'Read the anonymous pitches and vote for a favourite. Your own pitch is excluded. A house pitch fills out a small ballot.',
+      'Each vote earns the author one point. The results show totals without naming voters. A partial pitch earns nothing.',
+    ],
+  },
+  mystery: {
+    name: 'After Hours',
+    pitch: 'Trade clues with a teammate to solve an office mystery.',
+    steps: [
+      'Each investigator handles a different case. Match the reference in a teammate’s request to the correct record and pass it on.',
+      'Combine your own time clue with the location sent to you. Exactly one person matches both records.',
+      'Earn 2 points for passing the right record and 3 for solving your case. The archive supplies any missing or incorrect lead.',
+    ],
+  },
   lunch: {
     name: 'Lunch Rush',
     pitch: 'Outsmart the lunch queue.',
@@ -90,6 +118,7 @@ export type Row = Profile & {
 }
 export type Match = { players: string[]; winner: string; score: number; drawn: boolean }
 export type RoundView = {
+  office?: OfficeView
   lines?: number[]
   orders?: { name: string; choice: number | null; pass: boolean; gain: number }[]
   poll?: string[]

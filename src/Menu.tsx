@@ -3,31 +3,24 @@ import {
   ArrowLeft,
   ArrowRight,
   Bot,
-  Check,
+  ArrowUpRight,
   DoorOpen,
   Frown,
   Gamepad2,
   Monitor,
-  Plus,
+  Clock3,
   Trophy,
   Users,
 } from 'lucide-react'
 import { avatars, games, modes } from '../shared/model'
 import type { Entry, GameId, Mode } from '../shared/model'
-import { Art, Title } from './Art'
+import { Art } from './Art'
+import { officeIds, isOffice } from '../shared/office'
 import { invite } from './connection'
 
-function TileName({ game }: { game: GameId }) {
-  const title = games[game].name
-  const split = title.lastIndexOf(' ')
-  return (
-    <b>
-      {title.slice(0, split)} <span>{title.slice(split + 1)}</span>
-    </b>
-  )
-}
-
-const gameIds = Object.keys(games) as GameId[]
+const minutes = { meeting: 4, pitch: 7, mystery: 6, lunch: 5, poll: 5, emoji: 5 }
+const themes = { meeting: 'Observation', pitch: 'Creativity', mystery: 'Deduction' }
+const breaks = ['lunch', 'poll', 'emoji'] as const
 type Props = {
   game: GameId
   pick: (g: GameId) => void
@@ -63,55 +56,75 @@ export function Menu({ game, pick, connect, busy, error, dismiss }: Props) {
       {error}
     </div>
   )
+
   if (step === 'home') {
-    return (
-      <div className="home">
-        <Title />
-        <section className="panel menu">
-          <h2 className="divider">Pick a game</h2>
-          <div className="tiles">
-            {gameIds.map((id) => (
+    function card(id: GameId) {
+      const office = isOffice(id)
+      return (
+        <article className={'game-card ' + (office ? 'feature' : 'compact')} key={id}>
+          <div className={'card-art ' + id}>
+            <Art kind={id} />
+          </div>
+          <div className="card-content">
+            {office && (
+              <div className="meta">
+                <span>{themes[id]}</span>
+                <span>
+                  <Clock3 size={15} />
+                  {minutes[id]} min
+                </span>
+              </div>
+            )}
+            <h2>{games[id].name}</h2>
+            <p>{games[id].pitch}</p>
+            <div className="card-actions">
               <button
-                key={id}
-                className={'tile ' + id}
-                aria-pressed={game === id}
+                disabled={busy}
+                className="host"
+                aria-label={'Host ' + games[id].name}
                 onClick={() => {
                   pick(id)
-                  dismiss()
+                  swap('create')
                 }}
               >
-                <Art kind={id} />
-                <TileName game={id} />
-                {id === game && (
-                  <span className="tick">
-                    <Check strokeWidth={4} size={16} />
-                  </span>
-                )}
+                Host game <ArrowUpRight size={17} />
               </button>
-            ))}
+              <button
+                disabled={busy}
+                className="practice"
+                aria-label={'Practice ' + games[id].name}
+                onClick={() => {
+                  pick(id)
+                  connect({ action: 'create', game: id, mode: 'practice', profile: null })
+                }}
+              >
+                <Bot size={19} />
+                Practice
+              </button>
+            </div>
           </div>
-          <p className="pitch" aria-live="polite">
-            {games[game].pitch}
-          </p>
-          <div className="main-actions">
-            <button className="button coral" disabled={busy} onClick={() => swap('create')}>
-              <Plus />
-              Create room
-            </button>
-            <button className="button yellow" disabled={busy} onClick={() => swap('join')}>
-              <DoorOpen />
-              Join room
-            </button>
+        </article>
+      )
+    }
+    return (
+      <div className="library">
+        <div className="library-head">
+          <div>
+            <h1>Team games</h1>
+            <p>Play in groups of 2–10 or host a knockout for up to 100.</p>
           </div>
-          <button
-            className="link practice"
-            disabled={busy}
-            onClick={() => connect({ action: 'create', game, mode: 'practice', profile: null })}
-          >
-            <Bot />
-            {busy ? 'Connecting…' : 'Practice with bots'}
+          <button className="join-room" disabled={busy} onClick={() => swap('join')}>
+            <DoorOpen size={20} />
+            Join room
           </button>
-          {warning}
+        </div>
+        {warning}
+        <section aria-label="Team games" className="shelf">
+          {officeIds.map(card)}
+        </section>
+        <h2 className="section-name">Quick breaks</h2>
+        <section aria-label="Quick breaks" className="shelf breaks">
+          {breaks.map(card)}
         </section>
       </div>
     )
@@ -154,7 +167,9 @@ export function Menu({ game, pick, connect, busy, error, dismiss }: Props) {
                   {m === 'quick' ? <Users /> : <Trophy />}
                   <b>{modes[m].name}</b>
                   <span>2–{modes[m].limit} players</span>
-                  <span>{m === 'quick' ? '8 rounds · ~5 min' : '4 rounds per stage'}</span>
+                  <span>
+                    {m === 'quick' ? '8 rounds · ~' + minutes[game] + ' min' : '4 rounds per stage'}
+                  </span>
                 </button>
               ))}
             </div>

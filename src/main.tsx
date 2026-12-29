@@ -1,13 +1,15 @@
+import '@fontsource/titan-one/latin-400.css'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CircleHelp, Trophy, Volume2, VolumeX, X } from 'lucide-react'
-import '@fontsource/titan-one/latin-400.css'
+import { CircleHelp, Coffee, Trophy, Volume2, VolumeX, X } from 'lucide-react'
+import { isOffice } from '../shared/office'
 import { games, type GameId } from '../shared/model'
 import { useRoom } from './connection'
 import { Menu } from './Menu'
 import { Board, Room } from './Room'
 import { Art } from './Art'
 import './style.css'
+import './office.css'
 
 function Help({ game, close }: { game: GameId; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -85,7 +87,7 @@ function pop() {
   }
 }
 function App() {
-  const [game, pick] = useState<GameId>('lunch')
+  const [game, pick] = useState<GameId>('meeting')
   const [help, setHelp] = useState(false)
   const scores = useRef<HTMLDialogElement>(null)
   const [sound, setSound] = useState(true)
@@ -97,7 +99,7 @@ function App() {
   }, [state?.turn, state?.code])
   return (
     <div
-      className="app"
+      className={'app ' + (state && !isOffice(state.game) ? 'classic' : 'studio')}
       onClickCapture={(e) => {
         if (sound && (e.target as HTMLElement).closest('button')) pop()
       }}
@@ -129,9 +131,15 @@ function App() {
         </>
       )}
       <header className="toolbar">
-        <button className="pill" onClick={() => setHelp(true)}>
+        <div className="wordmark">
+          <span>
+            <Coffee size={22} />
+          </span>
+          Canteen Chaos
+        </div>
+        <button className="pill" aria-label="How to play" onClick={() => setHelp(true)}>
           <CircleHelp size={20} />
-          How to play
+          <span>How to play</span>
         </button>
         <button
           className="pill audio"

@@ -25,11 +25,11 @@ export function RoundBar({ s, offset }: { s: State; offset: number }) {
       <b>
         {s.mode === 'cup' ? 'Stage ' + s.stage + ' · ' : ''}Round {s.round}/{modes[s.mode].rounds}
       </b>
-      {s.until > 0 && <Clock s={s} offset={offset} />}
+      {s.until > 0 && <Clock key={s.turn} s={s} offset={offset} />}
       {s.me?.active && (
         <b>
           <Trophy size={17} />
-          {s.me.score} pts
+          {s.me.score} {s.me.score === 1 ? 'pt' : 'pts'}
         </b>
       )}
     </div>

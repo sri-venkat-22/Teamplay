@@ -102,6 +102,14 @@ test('Balanced knockout tables for 2 through 100 players', () => {
     assert.equal(new Set(tables.flat()).size, n)
   }
 })
+function firstPick(game: GameId) {
+  return game === 'emoji' || game === 'pitch' ? [0, 1, 2] : 0
+}
+function finalPick(game: GameId) {
+  if (game === 'meeting') return [0, 1, 2]
+  if (game === 'poll') return 100
+  return game === 'lunch' ? 2 : 0
+}
 for (const game of Object.keys(games) as GameId[]) {
   test(game + ' completes eight casual rounds on timeouts', () => {
     const { r } = setup(game, 10)
@@ -121,10 +129,10 @@ for (const game of Object.keys(games) as GameId[]) {
       r.act(r.host, {
         action: 'choose',
         turn: r.turn,
-        value: game === 'emoji' ? [0, 1, 2] : 0,
+        value: firstPick(game),
         lock: true,
       })
-      r.act(r.host, { action: 'choose', turn: r.turn, value: 0, lock: true })
+      r.act(r.host, { action: 'choose', turn: r.turn, value: finalPick(game), lock: true })
       r.act(r.host, { action: 'next', turn: r.turn })
     }
     assert.equal(r.phase, 'done')
@@ -140,8 +148,8 @@ for (const game of Object.keys(games) as GameId[]) {
       for (let i = 0; i < 4; i++) {
         questions.add(r.question)
         const active = keys.map((k, i) => (r.players.get(k)!.active ? i : -1)).filter((x) => x >= 0)
-        active.forEach((i) => order(i, game === 'emoji' ? [0, 1, 2] : 0))
-        active.forEach((i) => order(i, game === 'poll' ? 100 : 2))
+        active.forEach((i) => order(i, firstPick(game)))
+        active.forEach((i) => order(i, finalPick(game)))
         assert.equal(r.phase, 'result')
         r.advance()
       }
