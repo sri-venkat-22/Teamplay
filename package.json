@@ -10,7 +10,7 @@
   "scripts": {
     "start": "tsx server/index.ts",
     "dev": "tsx watch --include \"src/**/*\" --include \"shared/**/*\" --include \"public/**/*\" --include index.html server/dev.ts",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node hosting/build.mjs",
     "test": "tsx --test test/*.test.ts",
     "check": "npm run build && npm test"
   },

@@ -2,6 +2,10 @@
 
 Six phone games for a team break or an office tournament. One person opens a room and can play along or run the scoreboard. Everyone else scans a QR code, follows a link or enters a six-digit code, then chooses a nickname and an avatar. No accounts or installs for players.
 
+[Play Teamplay online](https://teamplay.sri-venkat-r-6582.chatgpt.site/) · [Source on GitHub](https://github.com/sri-venkat-22/Teamplay)
+
+Choose **Practice** to try any game with four bots. For multiplayer, choose **Host game**, open the lobby and share its QR code or invite link.
+
 ![Teamplay game library](docs/home.png)
 
 ## Try it locally
@@ -38,9 +42,15 @@ Hosts can preview the bracket under **Tournaments** by setting the expected play
 ## Design choices
 
 - A shared room layout keeps the timer, score and main action in consistent places across all six games. A side panel shows live scores on larger screens. Phones open the same scores on demand.
-- React and TypeScript share [message types](shared/model.ts) with Node.js. A single WebSocket per phone keeps choices, deadlines and results in sync.
+- React and TypeScript share [message types](shared/model.ts) with Node.js. The local server uses a WebSocket per phone to keep choices, deadlines and results in sync.
 - The [room](server/room.ts) owns timers, scores and advancement. The [office games](server/office.ts) and [quick breaks](server/games.ts) build a separate view for each phone so other players cannot inspect private choices. Players in small groups may infer votes from totals.
-- A seat token in session storage supports same-tab refresh. Another connected player takes over after a 30-second host disconnect. Rooms live in memory, so restarting the server clears them. The design targets trusted groups on a single server.
+- A seat token in session storage supports same-tab refresh. Another connected player takes over after a 30-second host disconnect. Local rooms live in memory, so restarting the Node.js server clears them.
+
+## Hosting
+
+The public site runs the same game engine in a [Cloudflare Worker](hosting/worker.ts) through ChatGPT Sites. Phones send moves over HTTPS and check for room updates about once a second during play. Practice waits for a move or the next timer. A [D1 table](drizzle/0001_rooms.sql) stores room state between requests. Rooms expire after two hours of inactivity. Expired records are deleted when a new room opens.
+
+With a Sites project configured in `.openai/hosting.json` and a D1 binding named `DB`, `npm run build` bundles the Worker and game assets into `dist/server/index.js`. A regular checkout builds for the Node.js server by default.
 
 Run `npm run check` to type-check, build and test. The suite includes local 100-client WebSocket tournaments with accelerated result timers. For development, `npm run dev` rebuilds and restarts on edits.
 
