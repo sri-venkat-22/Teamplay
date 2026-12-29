@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import { WebSocket } from 'ws'
-import type { Command, Entry, Packet, State, Ticket } from '../shared/model.ts'
+import type { Command, Entry, State, Ticket } from '../shared/model.ts'
+import { decoder, protocol, type WirePacket } from '../shared/wire.ts'
 import { createGameServer } from '../server/index.ts'
 
 class Phone {
@@ -11,11 +12,15 @@ class Phone {
   state!: State
   ticket!: Ticket
   error = ''
-  constructor(url: string, entry: Entry) {
-    this.ws = new WebSocket(url)
+  last?: WirePacket
+  constructor(url: string, entry: Entry, compact = false) {
+    const decode = decoder()
+    this.ws = new WebSocket(url, compact ? [protocol] : [])
     this.ws.on('open', () => this.ws.send(JSON.stringify(entry)))
     this.ws.on('message', (raw) => {
-      const data: Packet = JSON.parse(raw.toString())
+      const message = JSON.parse(raw.toString()) as WirePacket
+      this.last = message
+      const data = decode(message)
       if ('state' in data) {
         this.state = data.state
         if (data.ticket) this.ticket = data.ticket
@@ -54,7 +59,11 @@ for (const game of ['lunch', 'meeting', 'pitch', 'mystery', 'sync'] as const)
     assert.equal(host.state.me, undefined)
     for (let i = 0; i < 100; i++)
       phones.push(
-        new Phone(url, { action: 'join', code, profile: { name: 'Player ' + i, avatar: i % 12 } }),
+        new Phone(
+          url,
+          { action: 'join', code, profile: { name: 'Player ' + i, avatar: i % 12 } },
+          i % 2 === 0,
+        ),
       )
     await waitFor(() => [host, ...phones].every((p) => p.state?.standings.length === 100))
     phones[0].send({ action: 'start', turn: 0 })
@@ -62,15 +71,22 @@ for (const game of ['lunch', 'meeting', 'pitch', 'mystery', 'sync'] as const)
     host.send({ action: 'start', turn: 0 })
     await waitFor(() => phones.every((p) => p.state.phase === 'first'))
     assert.equal(host.state.tables, 20)
+    assert.deepEqual(phones[0].state.standings, host.state.standings)
+    assert.equal(phones[0].ws.protocol, protocol)
+    assert.ok('state' in phones[1].last!)
     // Reconnect one phone and confirm its private pending order survives.
     const saved = game === 'meeting' ? 0 : game === 'pitch' ? [1, -1, -1] : game === 'sync' ? [1] : 1
     phones[0].send({ action: 'choose', value: saved, turn: phones[0].state.turn })
     await waitFor(() => JSON.stringify(phones[0].state.me?.choice) === JSON.stringify(saved))
+    assert.ok('selection' in phones[0].last!)
+    assert.ok(!('rows' in phones[0].last!))
+    assert.equal(phones[1].state.me?.choice, null)
     const ticket = phones[0].ticket
     phones[0].ws.close()
     await once(phones[0].ws, 'close')
-    phones[0] = new Phone(url, { action: 'resume', ...ticket })
+    phones[0] = new Phone(url, { action: 'resume', ...ticket }, true)
     await waitFor(() => JSON.stringify(phones[0].state?.me?.choice) === JSON.stringify(saved))
+    assert.ok('update' in phones[0].last!)
     const everyone = [host, ...phones]
     for (let stage = 1; stage <= 3; stage++) {
       for (let round = 1; round <= 4; round++) {
@@ -125,3 +141,41 @@ for (const game of ['lunch', 'meeting', 'pitch', 'mystery', 'sync'] as const)
     )
     assert.equal(phones.filter((p) => p.state.me!.active).length, 1)
   })
+
+test(
+  'tournament joins issue tickets immediately and batch the roster for existing players',
+  {
+    timeout: 5000,
+  },
+  async (t) => {
+    const { server } = createGameServer()
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const url = 'ws://127.0.0.1:' + (server.address() as AddressInfo).port + '/play'
+    const host = new Phone(url, { action: 'create', game: 'sync', mode: 'cup', profile: null })
+    const guests: Phone[] = []
+    t.after(() => {
+      for (const p of [...guests, host]) p.ws.terminate()
+      server.close()
+    })
+    await once(host.ws, 'message')
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const { code } = host.ticket
+    let updates = 0
+    host.ws.on('message', () => updates++)
+    for (const name of ['Asha', 'Lee', 'Sam']) {
+      const guest = new Phone(url, { action: 'join', code, profile: { name, avatar: 0 } })
+      guests.push(guest)
+      await once(guest.ws, 'message')
+      assert.equal(guest.ticket.code, code)
+      assert.equal(guest.state.me?.name, name)
+    }
+    assert.equal(new Set(guests.map((p) => p.ticket.token)).size, guests.length)
+    assert.equal(updates, 0)
+    const refresh = Promise.all([host, ...guests].map((p) => once(p.ws, 'message')))
+    t.mock.timers.tick(200)
+    await refresh
+    assert.equal(updates, 1)
+    for (const p of [host, ...guests]) assert.equal(p.state.standings.length, guests.length)
+  },
+)

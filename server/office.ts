@@ -92,7 +92,7 @@ type Desk = {
   hand: string[][]
   ballot: Submission[]
   marks: number[]
-  file: ReturnType<typeof caseFile>
+  file?: ReturnType<typeof caseFile>
 }
 
 // This object lives for a single table and round. No hidden answers are sent with the initial view.
@@ -106,17 +106,23 @@ export class OfficeRound {
     caseDeck: number[],
     index: number,
   ) {
-    const items = shuffle([...products])
+    // A mystery case builds a full set of clues and suspects for every player.
+    // Only deal the materials used by this game.
+    const items = game === 'pitch' ? shuffle([...products]) : []
     this.desks = table.map((_, i) => ({
-      hand: [
-        items.splice(0, 3),
-        shuffle([...customers]).slice(0, 3),
-        shuffle([...benefits]).slice(0, 3),
-      ],
+      hand:
+        game === 'pitch'
+          ? [items.splice(0, 3), shuffle([...customers]).slice(0, 3), shuffle([...benefits]).slice(0, 3)]
+          : [],
       ballot: [],
       marks: [],
-      file: caseFile(caseDeck[(index + i) % caseDeck.length], index),
+      file: game === 'mystery' ? caseFile(caseDeck[(index + i) % caseDeck.length], index) : undefined,
     }))
+  }
+  private caseAt(i: number) {
+    const file = this.desks[i].file
+    check(file, 'Missing case file.')
+    return file
   }
   private next(i: number) {
     return (i + 1) % this.table.length
@@ -196,7 +202,7 @@ export class OfficeRound {
     } else if (this.game === 'pitch') {
       value = first ? [randomInt(3), randomInt(3), randomInt(3)] : randomInt(this.desks[i].ballot.length)
     } else {
-      const file = this.desks[first ? this.next(i) : i].file
+      const file = this.caseAt(first ? this.next(i) : i)
       value = first ? file.correctRecord : randomInt(4) === 0 ? randomInt(4) : file.answer
     }
     this.choose(p, phase, value, true)
@@ -212,8 +218,8 @@ export class OfficeRound {
         p.gain = desk.marks.filter((id) => this.scene.changes.includes(id)).length * 2
       if (this.game === 'pitch') p.gain = this.submissions.find((x) => x.author === i)?.votes ?? 0
       if (this.game === 'mystery') {
-        const assisted = p.first === this.desks[this.next(i)].file.correctRecord
-        p.gain = (assisted ? 2 : 0) + (p.second === desk.file.answer ? 3 : 0)
+        const assisted = p.first === this.caseAt(this.next(i)).correctRecord
+        p.gain = (assisted ? 2 : 0) + (p.second === this.caseAt(i).answer ? 3 : 0)
       }
       p.score += p.gain
       p.gains.push(p.gain)
@@ -246,9 +252,9 @@ export class OfficeRound {
         ...(reveal && { ownVotes: p.gain }),
       }
     }
-    const outgoing = this.desks[this.next(i)].file
+    const outgoing = this.caseAt(this.next(i))
     const previous = this.table[this.previous(i)]
-    const { title, story, records, correctRecord, suspects, answer, personal } = desk.file
+    const { title, story, records, correctRecord, suspects, answer, personal } = this.caseAt(i)
     const recovered = previous.first !== correctRecord
     const request = outgoing.source + ' · ' + outgoing.request
     return {

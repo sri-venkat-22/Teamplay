@@ -142,7 +142,7 @@ test('Missing handoffs are recovered without crediting the absent sender', () =>
   room.advance()
   const v = view(0)
   assert.ok(v.kind === 'mystery' && v.recovered && v.incoming)
-  pick(0, room.office[0].desks[0].file.answer)
+  pick(0, room.office[0].desks[0].file!.answer)
   room.advance()
   assert.equal(room.view(tokens[0]).me?.gain, 3)
   assert.equal(room.view(tokens[1]).me?.gain, 0)

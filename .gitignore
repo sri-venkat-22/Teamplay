@@ -5,6 +5,7 @@ node_modules/
 .DS_Store
 dist/
 .aws-build/
+.ec2-build/
 .wrangler/
 .vercel/
 .playwright/

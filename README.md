@@ -8,7 +8,7 @@ For multiplayer, choose **Host game** on the web app, open the lobby and share i
 
 ![Teamplays library](docs/teamplays-desktop.png)
 
-[AWS deployment](https://d3i1gplzx9f70g.cloudfront.net/) · [Source on GitHub](https://github.com/sri-venkat-22/Teamplay). The hosted version may differ from this assignment build.
+[Deploy on EC2](#deploy-on-ec2) · [Source on GitHub](https://github.com/sri-venkat-22/Teamplay)
 
 ## Try it locally
 
@@ -58,7 +58,35 @@ Hosts can preview the bracket under **Tournaments** by setting the expected play
 - The [room](server/room.ts) owns timers, scores and advancement. The [office games](server/office.ts) and [quick breaks](server/games.ts) build a separate view for each phone so other players cannot inspect private choices. Players in small groups may infer votes from totals.
 - A seat token in session storage supports same-tab refresh. Another connected player takes over after a 30-second host disconnect. Local rooms live in memory, so restarting the Node.js server clears them.
 
-## Deploy to AWS
+## Deploy on EC2
+
+Run `npm ci`, `npm run check` and `npm run build:ec2` on the build machine. Copy `.ec2-build/teamplays.tar.gz` to a new release directory on the instance and extract it with `tar -xzf teamplays.tar.gz`. The archive includes the client, compiled server and runtime dependency. Run `node server/index.mjs` from that directory with Node.js 22.14+.
+
+Use one server process. Rooms and reconnect tickets live in its memory. The default port is 4173. Set `HOST`, `PORT` or `PUBLIC_URL` as needed. A reverse proxy must forward WebSocket upgrades at `/play` and preserve the original host. The server reads the client assets at startup, so restart after replacing a build.
+
+With PM2, keep each release under `~/teamplays-releases` and point `current` at the chosen directory. For the first launch from that parent directory, run
+
+```sh
+pm2 start "$(command -v node)" --name teamplay --interpreter none --cwd "$PWD" -- current/server/index.mjs
+pm2 save
+```
+
+Before changing releases, check for live TCP connections on the instance with `ss -Htn state established '( sport = :4173 )'`. Wait for an empty result, change the symlink and run `pm2 restart teamplay`. Keep the previous release for rollback. A restart clears every room, including disconnected seats.
+
+### Measure multiplayer capacity
+
+Use a separate test server. In one terminal, run `HOST=127.0.0.1 PORT=14273 node server/index.mjs` from an extracted release. In a second terminal, from the source checkout, run
+
+```sh
+npm run test:load -- --port 14273 --players 1000 --size 10 --rounds 2 --spread 1000
+npm run test:load -- --port 14273 --players 500 --size 100 --rounds 2 --spread 0 --game pitch
+```
+
+Each simulated player joins over WebSocket, makes selections, locks them in, waits for results and leaves after the host resets the room. `--spread` sets the window in milliseconds for players to begin each phase. Zero sends a burst. `--legacy` uses the old full-state messages. The output measures join, start and move acknowledgement times and counts received JSON bytes. Missing replies and unexpected disconnects fail the run.
+
+Room size is 2–10 for quick games and 11–100 for tournament tests. The server accepts up to 500 rooms, including empty rooms waiting for reconnects. The test tool allows up to 5,000 clients. Running clients on the server shares CPU and memory and excludes internet latency, page downloads and browser rendering. For an external test, forward a local port over SSH to the private test server and supply that local port to `test:load`.
+
+## Legacy Lambda deployment
 
 CloudFront serves the public HTTPS site and caches files under `/assets/`. The browser reads the room code from the invite link and sends moves directly to the [Lambda function URL](hosting/aws/index.ts). Lambda accepts browser requests from the assigned CloudFront hostname and its own URL. Phones check for changes about once a second during play. Practice waits for a move or the next timer.
 

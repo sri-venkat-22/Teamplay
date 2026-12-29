@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { hosted, type Channel } from './hosted'
 import type { Entry, Move, Packet, State, Ticket } from '../shared/model'
+import { decoder, protocol } from '../shared/wire'
 
 export const multiplayer = true
 export const invite = new URLSearchParams(location.search).get('join') ?? ''
@@ -26,12 +27,22 @@ function open(entry: Entry, receive: (packet: Packet) => void, lost: () => void)
   if (import.meta.env.VITE_HOSTED) return hosted(entry, receive, lost)
   const ws = new WebSocket(
     (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play',
+    protocol,
   )
+  const decode = decoder()
   const timeout = window.setTimeout(() => ws.close(), 8500)
   ws.onopen = () => ws.send(JSON.stringify(entry))
   ws.onmessage = (event) => {
     window.clearTimeout(timeout)
-    receive(JSON.parse(event.data) as Packet)
+    let packet: Packet
+    try {
+      packet = decode(JSON.parse(event.data))
+    } catch {
+      // Reopen with the seat ticket to get a full snapshot.
+      ws.close()
+      return
+    }
+    receive(packet)
   }
   ws.onclose = () => {
     window.clearTimeout(timeout)
@@ -92,9 +103,12 @@ export function useRoom() {
         if (socket.current !== ws) return
         if (ticket.current) {
           setBusy(true)
-          retry.current = window.setTimeout(() => {
-            if (ticket.current) connect({ action: 'resume', ...ticket.current })
-          }, 1200)
+          retry.current = window.setTimeout(
+            () => {
+              if (ticket.current) connect({ action: 'resume', ...ticket.current })
+            },
+            900 + Math.random() * 1200,
+          )
         } else {
           setBusy(false)
           setError('Could not reach the game. Check your connection and try again.')

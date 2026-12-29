@@ -11,10 +11,12 @@
     "start": "tsx server/index.ts",
     "dev": "tsx watch --include \"src/**/*\" --include \"shared/**/*\" --include \"public/**/*\" --include index.html server/dev.ts",
     "build": "tsc --noEmit && node hosting/build.mjs",
+    "build:ec2": "npm run build && node hosting/ec2.mjs",
     "build:demo": "tsc --noEmit && node hosting/demo.mjs",
     "build:aws": "tsc --noEmit && node hosting/build.mjs --aws",
     "deploy:aws": "npm run check && bash hosting/aws/deploy.sh",
     "test": "tsx --test test/*.test.ts",
+    "test:load": "tsx test/load.ts",
     "check": "npm run build && npm test"
   },
   "dependencies": {

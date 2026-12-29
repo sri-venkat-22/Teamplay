@@ -1,24 +1,15 @@
 import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { createReadStream, statSync } from 'node:fs'
-import { extname, resolve, sep } from 'node:path'
+import { existsSync, realpathSync } from 'node:fs'
 import { randomInt } from 'node:crypto'
 import { WebSocketServer, WebSocket } from 'ws'
+import { site } from './site.ts'
 import { Room } from './room.ts'
 import { check } from './games.ts'
-import type { Packet, Command, Entry } from '../shared/model.ts'
+import type { Command, Entry, State, Ticket } from '../shared/model.ts'
+import { packRows, protocol, type WirePacket } from '../shared/wire.ts'
 
-const types: Record<string, string> = {
-  '.js': 'text/javascript',
-  '.html': 'text/html',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2',
-  '.webp': 'image/webp',
-  '.png': 'image/png',
-}
-const root = fileURLToPath(new URL('../dist/', import.meta.url))
 const adapters = Object.entries(networkInterfaces()).sort(
   ([a], [b]) => Number(b === 'en0') - Number(a === 'en0'),
 )
@@ -39,13 +30,39 @@ type Session = {
   touched: number
   hostLost: number
   invite: string
+  rosterTimer?: ReturnType<typeof setTimeout>
 }
-function send(ws: WebSocket, message: Packet) {
-  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
+function send(ws: WebSocket, message: WirePacket) {
+  if (ws.readyState !== WebSocket.OPEN) return
+  // Bound the queue on slow phones. A reconnect restores the latest state from the room.
+  if (ws.bufferedAmount > 256 * 1024) return ws.terminate()
+  ws.send(JSON.stringify(message))
 }
-function broadcast(session: Session, newToken?: string) {
+function snapshot(ws: WebSocket, state: State, ticket?: Ticket, rows?: ReturnType<typeof packRows>) {
+  if (ws.protocol !== protocol) return send(ws, { state, ticket })
+  const { standings, ...update } = state
+  send(ws, { update, rows: rows ?? packRows(standings), ticket })
+}
+function queueRoster(session: Session) {
+  if (session.sockets.size)
+    session.rosterTimer ??= setTimeout(() => broadcast(session), session.room.mode === 'cup' ? 200 : 60)
+}
+function welcomePlayer(session: Session, token: string, ws: WebSocket) {
+  const { room, invite } = session
+  // A phone needs its own seat immediately. Share one roster refresh across a burst of joins.
+  snapshot(ws, room.view(token, invite), { code: room.code, token })
+  if (session.sockets.size > 1) queueRoster(session)
+}
+function broadcast(session: Session) {
+  // An immediate update (e.g. starting the game) supersedes a queued lobby refresh.
+  if (session.rosterTimer) {
+    clearTimeout(session.rosterTimer)
+    session.rosterTimer = undefined
+  }
   const { room, sockets } = session
+  if (!sockets.size) return
   const standings = room.standings()
+  let rows: ReturnType<typeof packRows> | undefined
   for (const [id, socket] of sockets) {
     if (!room.players.has(id) && room.host !== id) {
       send(socket, { error: 'Your seat was removed. You can join another room.', fatal: true })
@@ -53,11 +70,12 @@ function broadcast(session: Session, newToken?: string) {
       socket.close()
       continue
     }
-    const ticket = id === newToken ? { code: room.code, token: id } : undefined
-    send(socket, { state: room.view(id, session.invite, standings), ticket })
+    if (socket.protocol === protocol) rows ??= packRows(standings)
+    snapshot(socket, room.view(id, session.invite, standings), undefined, rows)
   }
 }
 function expire(session: Session, message: string) {
+  clearTimeout(session.rosterTimer)
   for (const ws of session.sockets.values()) {
     send(ws, { error: message, fatal: true })
     ws.close()
@@ -67,29 +85,7 @@ function expire(session: Session, message: string) {
 
 export function createGameServer() {
   const rooms = new Map<string, Session>()
-  const server = createServer((req, res) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff')
-    res.setHeader('Referrer-Policy', 'no-referrer')
-    res.setHeader(
-      'Content-Security-Policy',
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
-    )
-    const path = (req.url ?? '').split('?')[0]
-    const file = resolve(root, '.' + (path === '/' ? '/index.html' : path))
-    const type = types[extname(file)]
-    if (
-      !file.startsWith(root.endsWith(sep) ? root : root + sep) ||
-      !type ||
-      !statSync(file, { throwIfNoEntry: false })?.isFile()
-    ) {
-      res.writeHead(404).end('Page not found')
-      return
-    }
-    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': path === '/' ? 'no-store' : 'no-cache' })
-    createReadStream(file)
-      .on('error', () => res.destroy())
-      .pipe(res)
-  })
+  const server = createServer(site())
   const sockets = new WebSocketServer({
     server,
     path: '/play',
@@ -127,7 +123,7 @@ export function createGameServer() {
       const player = session.room.players.get(token)
       if (player) player.online = false
       if (token === session.room.host) session.hostLost = Date.now()
-      broadcast(session)
+      queueRoster(session)
     })
     ws.on('message', (raw) => {
       try {
@@ -186,7 +182,7 @@ export function createGameServer() {
           clearTimeout(joinTimer)
           session.touched = Date.now()
           session.sockets.set(token, ws)
-          broadcast(session, token)
+          welcomePlayer(session, token, ws)
           return
         }
         const { room } = session
@@ -206,13 +202,21 @@ export function createGameServer() {
           }
         }
         // Private selections only need an acknowledgement. Fan out at phase changes.
-        if (data.action === 'choose' && before === room.turn)
-          send(ws, { state: room.view(token, session.invite) })
+        if (data.action === 'choose' && before === room.turn) {
+          if (ws.protocol === protocol) {
+            send(ws, {
+              selection: room.selection(room.players.get(token)!),
+              turn: room.turn,
+              now: room.now(),
+            })
+          } else snapshot(ws, room.view(token, session.invite))
+        } else if (data.action === 'leave') queueRoster(session)
         else broadcast(session)
       } catch (error) {
         send(ws, { error: error instanceof Error ? error.message : 'Try again.', fatal: !session })
         if (!session) ws.close()
-        else if (session.sockets.get(token) === ws) broadcast(session)
+        else if (session.sockets.get(token) === ws)
+          snapshot(ws, session.room.view(token, session.invite))
       }
     })
   })
@@ -254,7 +258,12 @@ export function createGameServer() {
   return { server, rooms }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// A deployment may point its service at a symlink to the current release.
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   const port = Number(process.env.PORT || 4173)
   createGameServer().server.listen(port, process.env.HOST || '0.0.0.0', () => {
     console.log('Teamplays  http://localhost:' + port)

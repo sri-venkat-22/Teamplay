@@ -4,6 +4,7 @@ import { cases } from './office-content.ts'
 import { randomUUID } from 'node:crypto'
 import { games, modes } from '../shared/model.ts'
 import type { Command, GameId, Match, Mode, Phase, Profile, Row, State } from '../shared/model.ts'
+import type { Selection } from '../shared/wire.ts'
 import {
   botChoice,
   check,
@@ -218,7 +219,7 @@ export class Room {
         check(p.active && this.office[p.table], 'Your table is no longer playing.')
         this.office[p.table].choose(p, this.phase, data.value, data.lock)
       } else choose(p, this.game, this.phase, data.value, data.pass, data.lock)
-      if (this.tables.every((table) => table.every((a) => a.locked))) this.advance()
+      if (p.locked && this.tables.every((table) => table.every((a) => a.locked))) this.advance()
       return
     }
     if (data.action === 'leave') {
@@ -262,6 +263,21 @@ export class Room {
       return { name, avatar, score, active, table, gain, bot, online, rank }
     })
   }
+  selection(p: Player): Selection {
+    const office =
+      p.active && (this.phase === 'second' || this.phase === 'result') && this.office[p.table]
+    return {
+      first: p.first,
+      choice:
+        this.phase === 'first'
+          ? p.first
+          : office && office.game === 'meeting'
+            ? office.desks[office.table.indexOf(p)].marks
+            : p.second,
+      pass: p.pass,
+      locked: p.locked,
+    }
+  }
   view(token: string, invite = '', standings = this.standings()): State {
     const p = this.players.get(token)
     check(p || token === this.host, 'Your seat is no longer available.')
@@ -289,16 +305,8 @@ export class Room {
           ? {
               ...row,
               ...(this.phase === 'done' && p.icebreaker && { icebreaker: p.icebreaker }),
-              first: p.first,
-              choice:
-                this.phase === 'first'
-                  ? p.first
-                  : office?.game === 'meeting'
-                    ? office.desks[office.table.indexOf(p)].marks
-                    : p.second,
+              ...this.selection(p),
               passes: p.passes,
-              pass: p.pass,
-              locked: p.locked,
             }
           : undefined,
       play: inGame
